@@ -82,7 +82,7 @@ const HostingPlans = () => {
                         </span>
 
                         <Link href="/" className={`${styles.BuyNow}`}>
-                          Enquire Now
+                          Buy Now
                         </Link>
                       </div>
 
