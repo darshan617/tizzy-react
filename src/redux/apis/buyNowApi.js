@@ -8,7 +8,7 @@ const buyNowApi = apiSlice.injectEndpoints({
         method: "POST",
         body,
       }),
-      invalidatesTags: ["buyNow"],
+      invalidatesTags: ["buyNow", "cart"],
     }),
   }),
 });

@@ -10,7 +10,27 @@ const checkoutApi = apiSlice.injectEndpoints({
       }),
       invalidatesTags: ["checkout"],
     }),
+
+    getCheckoutDetails: builder.query({
+      query: () => ({
+        url: "/checkout",
+        method: "GET",
+      }),
+      providesTags: ["checkout"],
+    }),
+    updateCheckoutDetails: builder.mutation({
+      query: (body) => ({
+        url: "/checkout/update",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["checkout"],
+    }),
   }),
 });
 
-export const { useCheckoutMutation } = checkoutApi;
+export const {
+  useCheckoutMutation,
+  useGetCheckoutDetailsQuery,
+  useUpdateCheckoutDetailsMutation,
+} = checkoutApi;

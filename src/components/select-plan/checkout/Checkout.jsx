@@ -1,13 +1,24 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useDispatch, useSelector } from "react-redux";
 import styles from "@/components/select-plan/checkout/Checkout.module.css";
+import selectPlanStyles from "@/components/select-plan/SelectPlan.module.css";
 import { useSearchGstinMutation } from "@/redux/apis/signupApi";
 import { useToast } from "@/custom-hooks/toast/ToastProvider";
 import { RiGlobalLine, RiQuestionLine } from "react-icons/ri";
-import { useCheckoutMutation } from "@/redux/apis/checkoutApi";
-import { hydrateBuyNowPlan, selectBuyNowPlan } from "@/redux/slices/userSlice";
+import {
+  useCheckoutMutation,
+  useGetCheckoutDetailsQuery,
+  useUpdateCheckoutDetailsMutation,
+} from "@/redux/apis/checkoutApi";
+import { useRouter } from "next/router";
+import { IoMdArrowBack } from "react-icons/io";
+import { FaCross } from "react-icons/fa";
+import { RxCross2 } from "react-icons/rx";
+import {
+  useApplyCouponMutation,
+  useRemoveCouponMutation,
+} from "@/redux/apis/couponApi";
 
 const initialState = {
   full_name: "",
@@ -28,22 +39,46 @@ const MOBILE_REGEX = /^[6-9]\d{9}$/;
 
 const DOMAIN_REGEX = /^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/;
 
-const formatMoney = (value) =>
-  `₹${Number(value || 0).toLocaleString("en-IN", {
+const formatMoney = (value, symbol = "₹") =>
+  `${symbol}${Number(value || 0).toLocaleString("en-IN", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;
 
-// Accepts "98765 43210", "+91-9876543210", etc.
 const normalizeMobile = (value) =>
   value.replace(/[\s-]/g, "").replace(/^\+91/, "");
 
+const capitalize = (value) => {
+  const text = String(value || "").trim();
+  if (!text) return "";
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
+
 const Checkout = () => {
+  const [applyCoupon, { isLoading: isApplyingCoupon }] =
+    useApplyCouponMutation();
+  const [removeCoupon, { isLoading: isRemovingCoupon }] =
+    useRemoveCouponMutation();
   const [searchGstin, { isLoading: isSearching }] = useSearchGstinMutation();
   const [checkout, { isLoading: isCheckingout }] = useCheckoutMutation();
+  const {
+    data: checkoutResponse,
+    isLoading: isCheckoutLoading,
+    isError: isCheckoutError,
+    error: checkoutError,
+  } = useGetCheckoutDetailsQuery(undefined, {
+    refetchOnMountOrArgChange: true,
+  });
+  const [updateCheckoutDetails, { isLoading: isUpdating }] =
+    useUpdateCheckoutDetailsMutation();
+
   const { showToast } = useToast();
-  const dispatch = useDispatch();
-  const plan = useSelector(selectBuyNowPlan);
+  const router = useRouter();
+
+  const checkoutData = checkoutResponse?.data;
+  const cart = checkoutData?.cart || null;
+  const orderSummary = checkoutData?.order_summary || null;
+  const checkoutUser = checkoutData?.user || null;
 
   const [userDetails, setUserDetails] = useState(initialState);
   const [errors, setErrors] = useState({});
@@ -52,49 +87,129 @@ const Checkout = () => {
   const [showCompanyDetails, setShowCompanyDetails] = useState(false);
   const [isValidGstIn, setIsValidGstIn] = useState(false);
   const [promoCode, setPromoCode] = useState("");
+  const [appliedCouponCode, setAppliedCouponCode] = useState("");
+  const [hasPrefill, setHasPrefill] = useState(false);
+  const updateTimeoutRef = useRef(null);
 
   useEffect(() => {
-    dispatch(hydrateBuyNowPlan());
-  }, [dispatch]);
+    return () => {
+      if (updateTimeoutRef.current) clearTimeout(updateTimeoutRef.current);
+    };
+  }, []);
 
-  const cartPlan = plan?.cart_plan;
-  const pricing = plan?.pricing_summary || plan?.order_summary || {};
-  const planId = plan?.plan_id ?? plan?.id ?? cartPlan?.id;
-  const planName = cartPlan?.name || plan?.name || "Plan";
-  const quantity =
-    Number(cartPlan?.quantity) ||
-    Number(plan?.default_quantity) ||
-    Number(plan?.order_summary?.quantity) ||
-    1;
-  const firstDuration = plan?.durations?.[0];
-  const duration =
-    plan?.selected_duration ||
-    cartPlan?.billing_period ||
-    plan?.default_duration ||
-    firstDuration?.label ||
-    firstDuration?.name ||
-    (firstDuration?.months != null ? `${firstDuration.months} Month` : "");
-  const subtotal =
-    pricing.subtotal ?? cartPlan?.total_price ?? plan?.price ?? 0;
-  const tax = pricing.tax_breakdown?.total_tax;
-  const total = pricing.total_amount ?? subtotal;
+  useEffect(() => {
+    if (!checkoutData || hasPrefill) return;
+
+    if (cart?.domain_name) {
+      setSelectedDomain(cart.domain_name);
+    }
+
+    const cartDiscount = Number(cart?.discount_amount) || 0;
+    if (cart?.promo_code && cartDiscount > 0) {
+      const code = String(cart.promo_code).trim().toUpperCase();
+      setPromoCode(code);
+      setAppliedCouponCode(code);
+    }
+
+    if (checkoutUser) {
+      const hasCompany = Boolean(
+        checkoutUser.add_company && checkoutUser.gstin,
+      );
+
+      setUserDetails((prev) => ({
+        ...prev,
+        full_name: checkoutUser.full_name || "",
+        email: checkoutUser.email || "",
+        mobile: checkoutUser.phone_number || "",
+        gstin: checkoutUser.gstin || "",
+        company_name: checkoutUser.company_name || "",
+        company_address: checkoutUser.company_address || "",
+      }));
+
+      if (hasCompany) {
+        setShowCompanyDetails(true);
+        setIsValidGstIn(true);
+      }
+    }
+
+    setHasPrefill(true);
+  }, [checkoutData, cart, checkoutUser, hasPrefill]);
+
+  const planId = cart?.plan_id;
+  const planName = orderSummary?.item_name || cart?.plan_name || "Plan";
+  const quantity = Number(orderSummary?.quantity ?? cart?.quantity) || 1;
+  const quantityLabel =
+    orderSummary?.quantity_label || cart?.quantity_label || "";
+  const currencySymbol =
+    orderSummary?.currency_symbol || cart?.currency_symbol || "₹";
+  const durationRaw =
+    orderSummary?.duration ||
+    cart?.duration ||
+    (typeof router.query.duration === "string" ? router.query.duration : "") ||
+    "";
+  const durationLabel = capitalize(durationRaw);
+  const subtotal = orderSummary?.subtotal ?? cart?.subtotal ?? 0;
+  const discount =
+    Number(orderSummary?.discount_amount ?? cart?.discount_amount) || 0;
+  const tax = orderSummary?.gst_amount ?? cart?.gst_amount;
+  const total = orderSummary?.total_amount ?? cart?.total_amount ?? subtotal;
+  const taxNote =
+    orderSummary?.tax_note ||
+    cart?.tax_note ||
+    "Taxes (GST 18%) calculated at payment";
+  const guaranteeBadge =
+    orderSummary?.guarantee_badge ||
+    cart?.guarantee_badge ||
+    "30 days money back guarantee";
+  const hasCoupon = Boolean(appliedCouponCode);
+
+  const buildUpdatePayload = (details, domain) => ({
+    domain_name: domain,
+    name: details.full_name.trim(),
+    email: details.email.trim(),
+    phone: normalizeMobile(details.mobile),
+    gstin: details.gstin.trim(),
+  });
+
+  const scheduleCheckoutUpdate = (details, domain) => {
+    if (!domain) return;
+
+    if (updateTimeoutRef.current) clearTimeout(updateTimeoutRef.current);
+
+    updateTimeoutRef.current = setTimeout(async () => {
+      try {
+        await updateCheckoutDetails(
+          buildUpdatePayload(details, domain),
+        ).unwrap();
+      } catch (error) {
+        showToast(error?.data?.message || "Could not update details.", "error");
+      }
+    }, 2000);
+  };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
+    const nextValue = name === "gstin" ? value.toUpperCase() : value;
 
-    setUserDetails((prev) => ({
-      ...prev,
-      [name]: name === "gstin" ? value.toUpperCase() : value,
-    }));
+    const nextDetails = {
+      ...userDetails,
+      [name]: nextValue,
+    };
+
+    setUserDetails(nextDetails);
     setErrors((prev) => ({ ...prev, [name]: "" }));
 
     if (name === "gstin") {
       setIsValidGstIn(false);
     }
+
+    scheduleCheckoutUpdate(nextDetails, selectedDomain);
   };
 
-  const handleAddDomain = (e) => {
+  const handleAddDomain = async (e) => {
     e.preventDefault();
+    if (isUpdating) return;
+
     const domain = domainInput.trim().toLowerCase();
 
     if (!DOMAIN_REGEX.test(domain)) {
@@ -102,11 +217,91 @@ const Checkout = () => {
       return;
     }
 
-    setSelectedDomain(domain);
-    setDomainInput("");
+    if (updateTimeoutRef.current) clearTimeout(updateTimeoutRef.current);
+
+    try {
+      const res = await updateCheckoutDetails(
+        buildUpdatePayload(userDetails, domain),
+      ).unwrap();
+
+      if (res?.success === false) {
+        showToast(res?.message || "Could not add domain.", "error");
+        return;
+      }
+
+      setSelectedDomain(domain);
+      setDomainInput("");
+      showToast(res?.message || "Domain added.", "success");
+    } catch (error) {
+      showToast(error?.data?.message || "Could not add domain.", "error");
+    }
   };
 
   const handleRemoveDomain = () => setSelectedDomain("");
+
+  const handleApplyCoupon = async () => {
+    if (isApplyingCoupon) return;
+
+    const code = promoCode.trim();
+    if (!code) {
+      showToast("Enter a coupon code.", "error");
+      return;
+    }
+
+    try {
+      const res = await applyCoupon({ coupon_code: code }).unwrap();
+
+      if (res?.success === false) {
+        showToast(res?.message || "Invalid coupon.", "error");
+        return;
+      }
+
+      const nextCode = String(
+        res?.data?.coupon_code ||
+          res?.data?.promo_code ||
+          res?.data?.cart?.promo_code ||
+          code,
+      )
+        .trim()
+        .toUpperCase();
+      setPromoCode("");
+      setAppliedCouponCode(nextCode);
+      showToast(res?.message || "Coupon applied.", "success");
+    } catch (error) {
+      showToast(error?.data?.message || "Could not apply coupon.", "error");
+    }
+  };
+
+  const handleCouponKeyDown = (e) => {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    handleApplyCoupon();
+  };
+
+  const handleRemoveCoupon = async () => {
+    if (isRemovingCoupon || !appliedCouponCode) return;
+
+    const code = appliedCouponCode;
+    setAppliedCouponCode("");
+    setPromoCode("");
+
+    try {
+      const res = await removeCoupon({
+        coupon_code: code,
+      }).unwrap();
+
+      if (res?.success === false) {
+        setAppliedCouponCode(code);
+        showToast(res?.message || "Could not remove coupon.", "error");
+        return;
+      }
+
+      showToast(res?.message || "Coupon removed.", "success");
+    } catch (error) {
+      setAppliedCouponCode(code);
+      showToast(error?.data?.message || "Could not remove coupon.", "error");
+    }
+  };
 
   const handleSearchGstin = async () => {
     if (!userDetails.gstin.trim()) {
@@ -198,7 +393,7 @@ const Checkout = () => {
         plan_id: planId,
         domain_name: selectedDomain,
         quantity,
-        duration: String(duration),
+        duration: String(durationRaw || durationLabel),
         full_name: userDetails.full_name.trim(),
         email: userDetails.email.trim(),
         phone_number: normalizeMobile(userDetails.mobile),
@@ -206,7 +401,7 @@ const Checkout = () => {
         gstin: hasCompany ? userDetails.gstin.trim() : "",
         company_name: hasCompany ? userDetails.company_name : "",
         company_address: hasCompany ? userDetails.company_address : "",
-        promo_code: promoCode.trim(),
+        promo_code: appliedCouponCode || promoCode.trim(),
       }).unwrap();
 
       if (res?.success) {
@@ -225,13 +420,43 @@ const Checkout = () => {
 
   const readOnlyStyle = { backgroundColor: "#f8f9fa", cursor: "not-allowed" };
 
-  if (!plan) {
+  if (isCheckoutLoading || (!checkoutResponse && !isCheckoutError)) {
     return (
-      <section className="checkout-section select-plan-section position-relative">
+      <section
+        className={`${styles.checkoutSection} ${selectPlanStyles.selectPlanSection} position-relative`}
+      >
         <div className="container py-5 text-center">
-          <h2 className="your-cart-heading">Your Cart</h2>
-          <p className="mt-3">Your cart is empty.</p>
-          <Link href="/tizzy-mail" className="buy-now d-inline-block mt-3">
+          <h2
+            className={`${selectPlanStyles.yourCartHeading} ${styles.checkoutHeading}`}
+          >
+            Your Cart
+          </h2>
+          <p className="mt-3">Loading checkout...</p>
+        </div>
+      </section>
+    );
+  }
+
+  if (!cart || !orderSummary) {
+    return (
+      <section
+        className={`${styles.checkoutSection} ${selectPlanStyles.selectPlanSection} position-relative`}
+      >
+        <div className="container py-5 text-center">
+          <h2
+            className={`${selectPlanStyles.yourCartHeading} ${styles.checkoutHeading}`}
+          >
+            Your Cart
+          </h2>
+          <p className="mt-3">
+            {isCheckoutError
+              ? checkoutError?.data?.message || "Unable to load checkout."
+              : "Your cart is empty."}
+          </p>
+          <Link
+            href="/tizzy-mail"
+            className={`${styles.buyNow} d-inline-block mt-3`}
+          >
             Browse Plans
           </Link>
         </div>
@@ -240,27 +465,46 @@ const Checkout = () => {
   }
 
   return (
-    <section className="checkout-section select-plan-section position-relative">
+    <section
+      className={`${styles.checkoutSection} ${selectPlanStyles.selectPlanSection} position-relative`}
+    >
       <div className="container">
-        <h2 className="your-cart-heading">Your Cart</h2>
+        <h2
+          className={`${selectPlanStyles.yourCartHeading} ${styles.checkoutHeading}`}
+        >
+          Your Cart
+        </h2>
 
-        <div className="cart-progress">
-          <div className="step-wrapper">
-            <div className="step">Select Plan</div>
-            <div className="step active">Checkout</div>
-            <div className="step">Payment</div>
+        <div className={selectPlanStyles.cartProgress}>
+          <div className={selectPlanStyles.stepWrapper}>
+            <div className={selectPlanStyles.step}>Select Plan</div>
+            <div
+              className={`${selectPlanStyles.step} ${selectPlanStyles.stepActive}`}
+            >
+              Checkout
+            </div>
+            <div className={selectPlanStyles.step}>Payment</div>
           </div>
-          <div className="back-btn">← Back</div>
+          <div
+            className={selectPlanStyles.backBtn}
+            onClick={() => router.back()}
+          >
+            {" "}
+            <IoMdArrowBack /> Back
+          </div>
         </div>
 
         <div className="row mt-40">
           <div className="col-lg-8 col-md-7 col-12">
-            <div className="cart-plan-box mb-30" id="domain-setup-box">
-              <h3 className="plan-box-title div-text mb-0">
+            <div
+              className={`${selectPlanStyles.cartPlanBox} mb-30`}
+              id="domain-setup-box"
+            >
+              <h3 className={`${selectPlanStyles.planBoxTitle} div-text mb-0`}>
                 <RiGlobalLine /> Set Up Business Email on Your Domain
               </h3>
 
-              <div className="domain-section">
+              <div className={styles.domainSection}>
                 {selectedDomain ? (
                   <div id="selected-domain-container">
                     <div className="selected-domain-bar">
@@ -278,10 +522,12 @@ const Checkout = () => {
                   <div id="domain-input-container">
                     <form
                       id="domain-form"
-                      className="domain-box"
+                      className={styles.domainBox}
                       onSubmit={handleAddDomain}
                     >
-                      <div className="domain-input position-relative w-100">
+                      <div
+                        className={`${styles.domainInput} position-relative w-100`}
+                      >
                         <i className="fa fa-globe search-icon-input" />
                         <input
                           type="text"
@@ -295,8 +541,12 @@ const Checkout = () => {
                           style={{ height: "55px", borderRadius: "10px" }}
                         />
                       </div>
-                      <button type="submit" className="domain-btn">
-                        Add
+                      <button
+                        type="submit"
+                        className={styles.domainBtn}
+                        disabled={isUpdating}
+                      >
+                        {isUpdating ? "Adding..." : "Add"}
                       </button>
                     </form>
                   </div>
@@ -305,12 +555,12 @@ const Checkout = () => {
             </div>
 
             <div
-              className={`account-card card-bg ${lockedClass}`}
+              className={`account-card ${styles.cardBg} ${lockedClass}`}
               id="account-section"
             >
-              <div className="register-box">
+              <div className={styles.registerBox}>
                 <form
-                  className="dashboard-form"
+                  className={styles.dashboardForm}
                   id="checkout-form"
                   onSubmit={handleCheckout}
                   noValidate
@@ -468,82 +718,101 @@ const Checkout = () => {
 
           <div className="col-lg-4 col-md-5 col-12">
             <div
-              className={`order-summary-box ${lockedClass}`}
+              className={`${selectPlanStyles.orderSummaryBox} ${lockedClass}`}
               id="summary-section"
             >
-              <h3 className="summary-title">Order Summary</h3>
+              <h3 className={selectPlanStyles.summaryTitle}>Order Summary</h3>
 
-              <div className="plan-controls">
+              <div className={selectPlanStyles.planControls}>
                 {selectedDomain && (
-                  <div className="summary-item d-flex justify-content-between align-items-center">
+                  <div
+                    className={`${selectPlanStyles.summaryItem} d-flex justify-content-between align-items-center`}
+                  >
                     <span className="text-muted" style={{ fontSize: "0.9rem" }}>
                       {selectedDomain}
                     </span>
-                    <i
-                      className="fa fa-times cross"
-                      title="Remove Domain"
-                      onClick={handleRemoveDomain}
-                    >
-                      x
-                    </i>
+                    <span style={{ cursor: "pointer" }}>
+                      <RxCross2 onClick={handleRemoveDomain} />
+                    </span>
                   </div>
                 )}
 
-                <div className="summary-item-header">
-                  <span className="item-name">{planName}</span>
-                  <span className="item-price">
-                    {`${quantity} Mailbox${quantity > 1 ? "es" : ""}`}
+                <div className={selectPlanStyles.summaryItemHeader}>
+                  <span className={selectPlanStyles.itemName}>{planName}</span>
+                  <span className={selectPlanStyles.itemPrice}>
+                    {quantityLabel.replace(/^\s*-\s*/, "") ||
+                      `${quantity} Mailbox${quantity > 1 ? "es" : ""}`}
                   </span>
                 </div>
 
-                <div className="summary-item">
-                  <span className="item-description">
-                    <span className="color-000000">{duration}</span>
+                <div className={selectPlanStyles.summaryItem}>
+                  <span className={selectPlanStyles.itemDescription}>
+                    <span className="color-000000">{durationLabel}</span>
                   </span>
-                  <span className="item-price-value">
-                    {formatMoney(subtotal)}
+                  <span className={selectPlanStyles.itemPriceValue}>
+                    {formatMoney(subtotal, currencySymbol)}
                   </span>
                 </div>
 
-                <div className="summary-item">
+                {hasCoupon && (
+                  <div className={selectPlanStyles.summaryItem}>
+                    <span
+                      className={`${selectPlanStyles.itemDescription} d-flex align-items-center gap-2`}
+                    >
+                      Coupon ({appliedCouponCode})
+                      <RxCross2
+                        role="button"
+                        title="Remove coupon"
+                        style={{
+                          cursor: isRemovingCoupon ? "wait" : "pointer",
+                          flexShrink: 0,
+                        }}
+                        onClick={handleRemoveCoupon}
+                      />
+                    </span>
+                    <span
+                      className={selectPlanStyles.itemPriceValue}
+                      style={{ color: "#32a953" }}
+                    >
+                      -{formatMoney(discount, currencySymbol)}
+                    </span>
+                  </div>
+                )}
+
+                <div className={selectPlanStyles.summaryItem}>
                   <div>
-                    <span className="item-description">Taxes (GST 18%)</span>{" "}
-                    <div className="tooltip-box">
+                    <span className={selectPlanStyles.itemDescription}>
+                      Taxes (GST 18%)
+                    </span>{" "}
+                    <div className={styles.tooltipBox}>
                       <RiQuestionLine />
-                      <span className="tooltip-text">
-                        Goods and Services Tax (GST) calculated at 18% of
-                        subtotal.
-                      </span>
+                      <span className={styles.tooltipText}>{taxNote}</span>
                     </div>
                   </div>
-                  <span className="item-price-value">
-                    {tax != null ? formatMoney(tax) : "Calculated at payment"}
+                  <span className={selectPlanStyles.itemPriceValue}>
+                    {tax != null
+                      ? formatMoney(tax, currencySymbol)
+                      : "Calculated at payment"}
                   </span>
                 </div>
 
-                <div
-                  className="subtotal-section pt-0"
-                  style={{
-                    border: "none",
-                    marginTop: "10px",
-                    padding: "20px 0",
-                  }}
-                >
-                  <span
-                    className="subtotal-label"
-                    style={{ fontWeight: 700, fontSize: "1.2rem" }}
-                  >
-                    Total
+                <div className={selectPlanStyles.summaryItem}>
+                  <span className={selectPlanStyles.itemDescription}>
+                    Subtotal
                   </span>
-                  <span
-                    className="subtotal-amount"
-                    style={{ fontWeight: 700, fontSize: "1.2rem" }}
-                  >
-                    {formatMoney(total)}
+                  <span className={selectPlanStyles.itemPriceValue}>
+                    {formatMoney(subtotal, currencySymbol)}
                   </span>
                 </div>
 
-                <div className="input-group coupon-code">
+                <div className={selectPlanStyles.subtotalSection}>
+                  <span className={selectPlanStyles.subtotalLabel}>Total</span>
+                  <span className={selectPlanStyles.subtotalAmount}>
+                    {formatMoney(total, currencySymbol)}
+                  </span>
+                </div>
+
+                <div className={`input-group ${styles.couponCode}`}>
                   <input
                     type="text"
                     className="form-control"
@@ -552,20 +821,24 @@ const Checkout = () => {
                     aria-label="Coupon code"
                     value={promoCode}
                     onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
+                    onKeyDown={handleCouponKeyDown}
+                    disabled={isApplyingCoupon}
                   />
                   <button
-                    className="apply-btn"
+                    className={styles.applyBtn}
                     id="apply-promo-btn"
                     type="button"
+                    onClick={handleApplyCoupon}
+                    disabled={isApplyingCoupon || !promoCode.trim()}
                   >
-                    Apply
+                    {isApplyingCoupon ? "..." : "Apply"}
                   </button>
                 </div>
 
                 <button
                   type="submit"
                   form="checkout-form"
-                  className="checkout-btn"
+                  className={selectPlanStyles.checkoutBtn}
                   id="secure-checkout-btn"
                   disabled={isCheckingout || !canCheckout}
                 >
@@ -582,7 +855,7 @@ const Checkout = () => {
                   </span>
                 </button>
 
-                <div className="guarantee-badge">
+                <div className={selectPlanStyles.guaranteeBadge}>
                   <svg
                     width="20"
                     height="20"
@@ -591,7 +864,7 @@ const Checkout = () => {
                     xmlns="http://www.w3.org/2000/svg"
                   >
                     <path
-                      d="M12 1L3 6V12C3 18.6 12 24 12 24S21 18.6 21 12V6L12 1Z"
+                      d="M12 1L3 6V12C3 18.6 12 24 12 24S21 18.6 21 12V6L12 1Z "
                       fill="#32a953"
                       stroke="#32a953"
                       strokeWidth="2"
@@ -605,7 +878,7 @@ const Checkout = () => {
                       strokeLinejoin="round"
                     />
                   </svg>
-                  <span>30 days money back guarantee</span>
+                  <span>{guaranteeBadge}</span>
                 </div>
               </div>
             </div>

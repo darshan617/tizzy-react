@@ -6,7 +6,8 @@ import Image from "next/image";
 import helplineImg from "@/assets/Navbar/helpline.png";
 import mainLogo from "@/assets/Navbar/mainLogo.png";
 import { FaRegUser } from "react-icons/fa";
-import { BsCart } from "react-icons/bs";
+import { BsCart, BsBoxSeam } from "react-icons/bs";
+import { IoPowerOutline } from "react-icons/io5";
 import Sidebar from "../sidebar/Sidebar";
 import CustomDropdown from "@/components/custom-dropdown/CustomDropdown";
 import ArrowButton from "@/components/arrow-button/ArrowButton";
@@ -41,6 +42,8 @@ const Navbar = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isUserLoginIn, setIsUserLoginIn] = useState(false);
   const [userData, setUserData] = useState(null);
+  const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
+  const profileDropdownRef = useRef(null);
   const router = useRouter();
   // const isUserLoginIn = (() => {
   //   try {
@@ -113,6 +116,28 @@ const Navbar = () => {
     setLoading(true);
   };
 
+  const handleLogout = () => {
+    Cookies.remove("userData");
+    setIsProfileDropdownOpen(false);
+    setIsUserLoginIn(false);
+    setUserData(null);
+    router.reload();
+  };
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (
+        profileDropdownRef.current &&
+        !profileDropdownRef.current.contains(event.target)
+      ) {
+        setIsProfileDropdownOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
   useEffect(() => {
     const handleScroll = () => {
       if (!navRef.current) return;
@@ -169,21 +194,73 @@ const Navbar = () => {
 
                 {/* Auth Section */}
                 {isUserLoginIn ? (
-                  <li className="topbar-dropdown">
-                    <Link
-                      href="/dashboard"
-                      className="d-flex align-items-center gap-2 text-decoration-none"
+                  <li
+                    className={styles.profileDropdown}
+                    ref={profileDropdownRef}
+                  >
+                    <button
+                      type="button"
+                      className={styles.profileTrigger}
+                      onClick={() =>
+                        setIsProfileDropdownOpen((prev) => !prev)
+                      }
+                      aria-expanded={isProfileDropdownOpen}
+                      aria-haspopup="true"
                     >
-                      <div className="rounded-circle d-flex align-items-center justify-content-center text-white topbar-avatar">
-                        {userData?.name?.charAt(0) || ""}
+                      <div className={styles.profileAvatar}>
+                        {userData?.name?.charAt(0)?.toUpperCase() || ""}
                       </div>
+                      <span className={`${styles.profileNameTop} d-none d-md-inline`}>
+                        {userData?.name || ""}
+                      </span>
+                    </button>
 
-                      <div className="d-none d-md-flex flex-column lh-sm text-start">
-                        <span className="text-white">
-                          {userData?.name || ""}
-                        </span>
+                    {isProfileDropdownOpen && (
+                      <div className={styles.profileMenu}>
+                        <div className={styles.profileMenuHeader}>
+                          <div className={styles.profileMenuAvatar}>
+                            {userData?.name?.charAt(0)?.toUpperCase() || ""}
+                          </div>
+                          <p className={styles.profileMenuName}>
+                            {userData?.name || ""}
+                          </p>
+                        </div>
+
+                        <div className={styles.profileMenuBody}>
+                          <Link
+                            href="/dashboard"
+                            className={styles.profileMenuItem}
+                            onClick={() => {
+                              setIsProfileDropdownOpen(false);
+                              handleLinkClick();
+                            }}
+                          >
+                            <FaRegUser size={16} />
+                            <span>My Profile</span>
+                          </Link>
+                          <Link
+                            href="/my-orders"
+                            className={styles.profileMenuItem}
+                            onClick={() => {
+                              setIsProfileDropdownOpen(false);
+                              handleLinkClick();
+                            }}
+                          >
+                            <BsBoxSeam size={16} />
+                            <span>My Orders</span>
+                          </Link>
+
+                          <button
+                            type="button"
+                            className={styles.profileLogoutBtn}
+                            onClick={handleLogout}
+                          >
+                            <IoPowerOutline size={16} />
+                            <span>Logout</span>
+                          </button>
+                        </div>
                       </div>
-                    </Link>
+                    )}
                   </li>
                 ) : (
                   <li className={styles.login}>

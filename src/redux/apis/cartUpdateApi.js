@@ -8,9 +8,16 @@ const cartUpdateApi = apiSlice.injectEndpoints({
         method: "POST",
         body,
       }),
-      invalidatesTags: ["cartUpdate"],
+      invalidatesTags: ["cart"],
+    }),
+    getCart: builder.query({
+      query: () => ({
+        url: "/cart",
+        method: "GET",
+      }),
+      providesTags: ["cart"],
     }),
   }),
 });
 
-export const { useCartUpdateMutation } = cartUpdateApi;
+export const { useCartUpdateMutation, useGetCartQuery } = cartUpdateApi;

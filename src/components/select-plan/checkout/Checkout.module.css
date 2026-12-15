@@ -1,3 +1,181 @@
 .inputGroup {
-    display: flex;
-  }
+  display: flex;
+}
+
+.checkoutSection {
+  padding: 60px 0;
+}
+
+.checkoutHeading {
+  margin-bottom: 20px;
+}
+
+.cartTitle {
+  text-align: center;
+  font-size: var(--font-size-25);
+  line-height: var(--line-height-25);
+  font-weight: var(--font-weight-Medium);
+  margin: 40px 0;
+}
+
+.domainSection {
+  padding: 30px 30px;
+}
+
+.domainBox {
+  width: 100%;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  border: 2px solid #4f79c6;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #f3f3f3;
+}
+
+.domainInput {
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
+
+.domainInput img {
+  width: 20px;
+  margin-right: 10px;
+  filter: contrast(0.1);
+}
+
+.domainInput input {
+  border: none;
+  outline: none;
+  width: 100%;
+  font-size: 16px;
+  background: transparent;
+  color: #333;
+}
+
+.domainBtn {
+  width: 120px;
+  height: 100%;
+  border: none;
+  background: #2e5fb5;
+  color: white;
+  font-size: 18px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.domainBtn:hover {
+  background: #244f97;
+}
+
+.cardBg {
+  background: var(--color-ffffff);
+  border-radius: 16px;
+  box-shadow: 0px 4px 16px rgba(0, 0, 0, 0.08);
+}
+
+.registerBox {
+  padding: 20px 30px;
+}
+
+.domainCard .domainTitle {
+  font-size: var(--font-size-22);
+  font-weight: var(--font-weight-SemiBold);
+  margin-bottom: 20px;
+}
+
+.dashboardForm :global(.form-control) {
+  display: block;
+  width: 100%;
+  height: 48px;
+  padding: 8px 10px;
+  font-size: var(--font-size-16);
+  line-height: var(--line-height-16);
+  font-weight: var(--font-weight-Medium);
+  color: var(--color-000000);
+  background-color: var(--color-ffffff);
+  border: 1px solid var(--color-bcdaf9);
+  border-radius: 10px;
+}
+
+.tooltipBox {
+  position: relative;
+  display: inline-block;
+  cursor: pointer;
+}
+
+.tooltipBox img {
+  width: 18px;
+  margin-left: 10px;
+}
+
+.tooltipBox .tooltipText {
+  visibility: hidden;
+  background-color: var(--color-ffffff);
+  box-shadow: 0px 4px 16px #00000049;
+  color: var(--color-000000);
+  font-size: var(--font-size-16);
+  line-height: var(--line-height-16);
+  font-weight: var(--font-weight-Regular);
+  padding: 8px 8px;
+  border-radius: 4px;
+  position: absolute;
+  bottom: 125%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 250px;
+  height: 80px;
+}
+
+.tooltipBox:hover .tooltipText {
+  visibility: visible;
+}
+
+:global(.iti) {
+  width: 100%;
+}
+
+.couponCode {
+  margin-bottom: 20px;
+}
+
+.couponCode :global(.form-control) {
+  padding: 12px 10px;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--color-333233);
+  background-color: var(--color-ffffff);
+  border: 1px solid var(--color-bcdaf9);
+  border-right: none;
+  border-radius: 10px;
+}
+
+.couponCode .applyBtn {
+  background: transparent;
+  width: 80px;
+  border-left: none;
+  border-top: solid 1px var(--color-bcdaf9);
+  border-right: solid 1px var(--color-bcdaf9);
+  border-bottom: solid 1px var(--color-bcdaf9);
+  border-radius: 10px;
+}
+
+.buyNow {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  background: #1e58b4;
+  color: #ffffff;
+  border-radius: 99px;
+  padding: 10px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.buyNow:hover {
+  color: #ffffff;
+  background: #1e58b4d0;
+}
