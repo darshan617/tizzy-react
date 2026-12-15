@@ -239,7 +239,7 @@ const Navbar = () => {
                   options={MANAGED_SERVICE_OPTIONS}
                 />
 
-                <Link href={"#"} className={styles.cartCountWrapper}>
+                <Link href={"/my-cart"} className={styles.cartCountWrapper}>
                   <BsCart size={22} color="#8a8a8a" />
                   <span className={styles.cartCount}>01</span>
                 </Link>

@@ -3371,6 +3371,20 @@ p {
   box-shadow: 0px 8px 20px rgba(30, 88, 180, 0.25);
 }
 
+.checkout-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.checkout-btn:disabled:hover {
+  background: var(--color-1e58b4);
+  color: var(--color-ffffff);
+  transform: none;
+  box-shadow: none;
+}
+
 .guarantee-badge {
   display: flex;
   align-items: center;
@@ -3492,7 +3506,7 @@ p {
   flex: 1;
   display: flex;
   align-items: center;
-  padding: 0 18px;
+  /* padding: 0 18px;  */
 }
 
 /* Search icon */
