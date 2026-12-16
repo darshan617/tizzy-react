@@ -19,7 +19,15 @@ const loginApi = apiSlice.injectEndpoints({
       }),
       invalidatesTags: ["login"],
     }),
+
+    logout: builder.mutation({
+      query: () => ({
+        url: "/logout",
+        method: "POST",
+      }),
+      invalidatesTags: ["login"],
+    }),
   }),
 });
 
-export const { useLoginMutation, useVerifyOtpMutation } = loginApi;
+export const { useLoginMutation, useVerifyOtpMutation, useLogoutMutation } = loginApi;

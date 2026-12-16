@@ -408,7 +408,7 @@ const SelectPlan = () => {
                   </span>
                 </div>
                 <div className={styles.summaryItem}>
-                  <span className={styles.itemDescription}>Taxes (GST)</span>
+                  <span className={styles.itemDescription}>Taxes (GST 18%)</span>
                   <span className={styles.itemPriceValue}>
                     {taxAmount != null
                       ? formatMoney(taxAmount, currencySymbol)

@@ -80,7 +80,7 @@ const MicroSoft365 = ({
                 backgroundColor: backgroundColor || "transparent",
                 width: "100%",
                 height: "100%",
-                position: "relative",
+                // position: "relative",
                 minHeight: "300px",
               }}
             >
