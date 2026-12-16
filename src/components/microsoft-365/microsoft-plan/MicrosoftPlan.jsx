@@ -308,17 +308,30 @@ const MicrosoftPlan = () => {
     providers();
   }, [providers]);
 
-  useEffect(() => {
-    const provider = asList(providersData?.data).find((item) =>
-      String(item?.name || "")
-        .toLowerCase()
-        .includes("microsoft"),
-    );
-    if (!provider?.id) return;
-    providerVarients({ body: { provider_id: provider.id, search: "" } });
-  }, [providersData, providerVarients]);
+  const microsoftProvider = useMemo(
+    () =>
+      asList(providersData?.data).find(
+        (item) =>
+          item?.slug === "microsoft-365" ||
+          String(item?.name || "")
+            .toLowerCase()
+            .includes("microsoft"),
+      ),
+    [providersData],
+  );
 
-  const providerId = variantsData?.data?.provider?.id;
+  useEffect(() => {
+    if (!microsoftProvider?.id) return;
+    if (microsoftProvider.has_variant === "yes") {
+      providerVarients({
+        body: { provider_id: microsoftProvider.id, search: "" },
+      });
+    }
+  }, [microsoftProvider, providerVarients]);
+
+  const providerId =
+    variantsData?.data?.provider?.id ?? microsoftProvider?.id;
+  const hasVariant = microsoftProvider?.has_variant === "yes";
 
   const variants = useMemo(
     () =>
@@ -348,6 +361,35 @@ const MicrosoftPlan = () => {
   useEffect(() => {
     if (!providerId) return;
 
+    if (!hasVariant) {
+      const key = "all";
+      if (requestedRef.current.has(key)) return;
+      requestedRef.current.add(key);
+      setPlansByVariant((prev) => ({
+        ...prev,
+        [key]: { status: "loading", plans: [] },
+      }));
+      fetchPlans({ body: { provider_id: providerId, variant_id: null } })
+        .unwrap()
+        .then((response) => {
+          setPlansByVariant((prev) => ({
+            ...prev,
+            [key]: { status: "done", plans: extractPlans(response) },
+          }));
+        })
+        .catch((err) => {
+          setPlansByVariant((prev) => ({
+            ...prev,
+            [key]: {
+              status: "error",
+              plans: [],
+              message: err?.data?.message,
+            },
+          }));
+        });
+      return;
+    }
+
     leafIds.forEach((variantId) => {
       if (requestedRef.current.has(variantId)) return;
       requestedRef.current.add(variantId);
@@ -360,7 +402,6 @@ const MicrosoftPlan = () => {
         body: {
           provider_id: providerId,
           variant_id: variantId,
-          partner_id: 12,
         },
       })
         .unwrap()
@@ -381,7 +422,7 @@ const MicrosoftPlan = () => {
           }));
         });
     });
-  }, [leafIds, fetchPlans, providerId]);
+  }, [leafIds, fetchPlans, providerId, hasVariant]);
 
   const includedApps = useMemo(() => {
     const seen = new Map();
@@ -437,6 +478,9 @@ const MicrosoftPlan = () => {
   };
 
   const renderBody = () => {
+    if (!hasVariant) {
+      return <PlanGrid entry={plansByVariant.all} />;
+    }
     if (isLoading) return <p className="text-center py-5">Loading plans…</p>;
     if (error) {
       return (
@@ -521,20 +565,22 @@ const MicrosoftPlan = () => {
             data-aos-easing="linear"
             data-aos-duration="600"
           >
-            <nav className="monthly-yearly-plan d-flex flex-column align-items-center">
-              <div className="nav nav-tabs mb-20" id="nav-tab" role="tablist">
-                {variants.map((variant) => (
-                  <TabButton
-                    key={variant.id}
-                    id={`variant-${variant.id}`}
-                    controls={`variant-${variant.id}`}
-                    label={variant.name}
-                    active={activeId === variant.id}
-                    onClick={() => setActiveId(variant.id)}
-                  />
-                ))}
-              </div>
-            </nav>
+            {hasVariant && (
+              <nav className="monthly-yearly-plan d-flex flex-column align-items-center">
+                <div className="nav nav-tabs mb-20" id="nav-tab" role="tablist">
+                  {variants.map((variant) => (
+                    <TabButton
+                      key={variant.id}
+                      id={`variant-${variant.id}`}
+                      controls={`variant-${variant.id}`}
+                      label={variant.name}
+                      active={activeId === variant.id}
+                      onClick={() => setActiveId(variant.id)}
+                    />
+                  ))}
+                </div>
+              </nav>
+            )}
             {renderBody()}
           </div>
         </div>

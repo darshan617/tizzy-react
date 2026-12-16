@@ -1,0 +1,615 @@
+.selectPlanSection {
+  padding: 60px 0;
+}
+
+.selectPlanSection::before {
+  position: absolute;
+  content: "";
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 274px;
+  background: var(--color-bcdaf9);
+  z-index: -1;
+}
+
+.yourCartHeading {
+  font-size: var(--font-size-33);
+  font-weight: var(--font-weight-Bold);
+  color: var(--color-333233);
+  text-align: center;
+}
+
+.cartPlanBox {
+  background: var(--color-ffffff);
+  border-radius: 16px;
+  box-shadow: 0px 4px 16px rgba(0, 0, 0, 0.08);
+}
+
+.planBoxTitle {
+  color: var(--color-000000);
+  padding: 20px 30px;
+  background: #ebf4fd;
+  border-radius: 15px 15px 0 0;
+  margin-bottom: 0;
+}
+
+.planBoxTitle img {
+  width: 24px;
+  margin-right: 6px;
+}
+
+.planControls {
+  gap: 30px;
+  padding: 30px 30px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.controlBox {
+  width: 60%;
+}
+
+.controlGroup {
+  flex: 1;
+  min-width: 150px;
+}
+
+.controlLabel {
+  display: block;
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-Medium);
+  color: var(--color-919092);
+  margin-bottom: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.planDurationSelect {
+  width: 100%;
+  height: 44px;
+  padding: 5px 16px;
+  border: 1px solid var(--color-bcdaf9);
+  border-radius: 30px;
+  font-size: var(--font-size-17);
+  color: var(--color-333233);
+  background: var(--color-ffffff);
+  cursor: pointer;
+  font-family: var(--font-Baloo-Bhai);
+  transition: all 0.3s ease;
+}
+
+.planDurationSelect:hover,
+.planDurationSelect:focus {
+  border-color: var(--color-1e58b4);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(30, 88, 180, 0.1);
+}
+
+.controlGroup :global(.qty-wrapper) {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  border: 1px solid var(--color-bcdaf9);
+  border-radius: 30px;
+  padding: 3px;
+  background: var(--color-ffffff);
+}
+
+.controlGroup :global(.qty-btn) {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: #ebf4fd;
+  color: var(--color-1e58b4);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.controlGroup :global(.qty-btn):hover:not(:disabled) {
+  background: var(--color-1e58b4);
+  color: var(--color-ffffff);
+}
+
+.controlGroup :global(.qty-btn):disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.controlGroup :global(.qty-wrapper) :global(.qty-input) {
+  width: 80px;
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  text-align: center;
+  font-size: var(--font-size-17);
+  font-weight: var(--font-weight-SemiBold);
+  color: var(--color-333233);
+  outline: none;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.controlGroup :global(.qty-input)::-webkit-outer-spin-button,
+.controlGroup :global(.qty-input)::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.quantityControl {
+  display: flex;
+  align-items: center;
+  border: 2px solid var(--color-bcdaf9);
+  border-radius: 30px;
+  padding: 4px 4px;
+  background: var(--color-ffffff);
+}
+
+.planPriceDisplay {
+  display: flex;
+  align-items: center;
+  padding-top: 40px;
+}
+
+.priceCurrency {
+  font-size: var(--font-size-25);
+  font-weight: var(--font-weight-Bold);
+  color: var(--color-1e58b4);
+  margin-right: 5px;
+}
+
+.priceAmount {
+  font-size: var(--font-size-33);
+  font-weight: var(--font-weight-Bold);
+  color: var(--color-1e58b4);
+}
+
+.pricePeriod {
+  font-size: var(--font-size-20);
+  font-weight: var(--font-weight-Regular);
+  color: var(--color-919092);
+  margin-left: 5px;
+}
+
+.orderSummaryBox {
+  background: var(--color-ffffff);
+  border-radius: 16px;
+  box-shadow: 0px 4px 16px rgba(0, 0, 0, 0.08);
+  display: flex;
+  flex-direction: column;
+}
+
+.summaryTitle {
+  font-size: var(--font-size-25);
+  font-weight: var(--font-weight-Bold);
+  color: var(--color-000000);
+  padding: 20px 30px;
+  background: #ebf4fd;
+  border-radius: 15px 15px 0 0;
+}
+
+.summaryItemHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.itemName {
+  font-size: var(--font-size-17);
+  font-weight: var(--font-weight-SemiBold);
+  color: var(--color-333233);
+}
+
+.itemPrice {
+  font-size: var(--font-size-16);
+  color: var(--color-919092);
+}
+
+.summaryItem {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--color-f4f9ff);
+}
+
+.itemDescription {
+  font-size: var(--font-size-16);
+  color: var(--color-919092);
+}
+
+.itemPriceValue {
+  font-size: var(--font-size-17);
+  font-weight: var(--font-weight-SemiBold);
+  color: var(--color-000000);
+}
+
+.summaryDivider {
+  height: 1px;
+  background: var(--color-bcdaf9);
+  margin: 20px 0;
+}
+
+.subtotalSection {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 0;
+  border: 1.5px solid var(--color-333233);
+  border-radius: 12px;
+  padding-left: 20px;
+  padding-right: 20px;
+  margin: 20px 0;
+}
+
+.subtotalLabel {
+  font-size: var(--font-size-20);
+  font-weight: var(--font-weight-SemiBold);
+  color: var(--color-333233);
+}
+
+.subtotalAmount {
+  font-size: var(--font-size-20);
+  font-weight: var(--font-weight-Bold);
+  color: var(--color-1e58b4);
+}
+
+.gstInfo {
+  font-size: var(--font-size-14);
+  color: var(--color-919092);
+  margin: 15px 0 20px 0 !important;
+  text-align: left;
+}
+
+.checkoutBtn {
+  background: var(--color-1e58b4);
+  color: var(--color-ffffff);
+  border: none;
+  width: 100%;
+  padding: 16px 20px;
+  border-radius: 12px;
+  font-size: var(--font-size-17);
+  font-weight: var(--font-weight-Medium);
+  cursor: pointer;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 20px;
+  transition: all 0.3s ease;
+}
+
+.checkoutBtn:hover {
+  background: var(--color-32a953);
+  color: var(--color-ffffff);
+  transform: translateY(-2px);
+  box-shadow: 0px 8px 20px rgba(30, 88, 180, 0.25);
+}
+
+.checkoutBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.checkoutBtn:disabled:hover {
+  background: var(--color-1e58b4);
+  color: var(--color-ffffff);
+  transform: none;
+  box-shadow: none;
+}
+
+.guaranteeBadge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 15px 20px;
+  border-radius: 10px;
+  font-size: var(--font-size-19);
+  color: var(--color-000000);
+  font-weight: var(--font-weight-Regular);
+}
+
+.guaranteeBadge svg {
+  flex-shrink: 0;
+}
+
+.cartProgress .stepWrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: auto;
+}
+
+.cartProgress .stepWrapper .step {
+  position: relative;
+  padding: 15px 40px;
+  background: var(--color-ffffff);
+  color: var(--color-333233);
+  font-size: var(--font-size-17);
+  line-height: var(--line-height-17);
+  font-weight: var(--font-weight-Medium);
+}
+
+.cartProgress .stepWrapper .stepActive {
+  background: var(--color-1e58b4);
+  color: var(--color-ffffff);
+}
+
+.cartProgress .stepWrapper .step:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: -20px;
+  width: 0;
+  height: 0;
+  border-top: 26px solid transparent;
+  border-bottom: 26px solid transparent;
+  border-left: 20px solid var(--color-ffffff);
+  z-index: 2;
+}
+
+.cartProgress .stepWrapper .step:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: -40px;
+  width: 0;
+  height: 0;
+  border-top: 26px solid transparent;
+  border-bottom: 26px solid transparent;
+  border-left: 20px solid var(--color-bcdaf9);
+  z-index: 2;
+}
+
+.cartProgress .stepWrapper .stepActive:not(:last-child)::after {
+  border-left-color: var(--color-1e58b4);
+}
+
+.cartProgress .stepWrapper .step:not(:first-child) {
+  margin-left: 20px;
+}
+
+.backBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  background: #1e58b4;
+  color: #ffffff;
+  border-radius: 99px;
+  padding: 10px;
+  position: absolute;
+  right: 80px;
+  top: 90px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.backBtn:hover {
+  color: #ffffff;
+  background: #1e58b4d0;
+}
+
+.buyNow {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  background: #1e58b4;
+  color: #ffffff;
+  border-radius: 99px;
+  padding: 10px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.buyNow:hover {
+  color: #ffffff;
+  background: #1e58b4d0;
+}
+
+@media (max-width: 1199.98px) {
+  .controlBox {
+    width: 100%;
+  }
+
+  .planPriceDisplay {
+    padding-top: 0;
+  }
+
+  .backBtn {
+    right: 40px;
+  }
+
+  .cartProgress .stepWrapper .step {
+    padding: 15px 28px;
+  }
+}
+
+@media (max-width: 991.98px) {
+  .selectPlanSection {
+    padding: 44px 0;
+  }
+
+  .yourCartHeading {
+    font-size: 28px;
+  }
+
+  .orderSummaryBox {
+    margin-top: 24px;
+  }
+
+  .backBtn {
+    right: 20px;
+    top: 70px;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .selectPlanSection::before {
+    height: 220px;
+  }
+
+  .yourCartHeading {
+    font-size: 24px;
+  }
+
+  .cartProgress {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+
+  .backBtn {
+    position: static;
+    order: -1;
+    align-self: flex-start;
+    padding: 8px 16px;
+  }
+
+  .cartProgress .stepWrapper {
+    width: 100%;
+    gap: 8px;
+  }
+
+  .cartProgress .stepWrapper .step {
+    flex: 1;
+    padding: 12px 8px;
+    border-radius: 30px;
+    text-align: center;
+    font-size: 14px;
+    line-height: 1.2;
+  }
+
+  .cartProgress .stepWrapper .step:not(:last-child)::after,
+  .cartProgress .stepWrapper .step:not(:last-child)::before {
+    display: none;
+  }
+
+  .cartProgress .stepWrapper .step:not(:first-child) {
+    margin-left: 0;
+  }
+
+  .planBoxTitle,
+  .summaryTitle {
+    padding: 16px 20px;
+    font-size: 20px;
+  }
+
+  .planControls {
+    gap: 20px;
+    padding: 20px;
+  }
+
+  .planPriceDisplay {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .priceAmount {
+    font-size: 28px;
+  }
+
+  .priceCurrency {
+    font-size: 20px;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .selectPlanSection {
+    padding: 32px 0;
+  }
+
+  .yourCartHeading {
+    font-size: 22px;
+  }
+
+  .controlBox {
+    flex-direction: column;
+    gap: 16px !important;
+  }
+
+  .controlGroup {
+    flex: none;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .controlLabel {
+    margin-bottom: 8px;
+  }
+
+  .planPriceDisplay {
+    justify-content: space-between;
+    padding-top: 14px;
+    border-top: 1px solid var(--color-bcdaf9);
+  }
+
+  .planPriceDisplay::before {
+    content: "Total";
+    font-size: 14px;
+    font-weight: 500;
+    text-transform: uppercase;
+    color: var(--color-919092);
+    margin-right: auto;
+  }
+
+  .summaryItemHeader,
+  .summaryItem {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
+
+  .subtotalSection {
+    padding: 16px 14px;
+  }
+
+  .subtotalLabel,
+  .subtotalAmount {
+    font-size: 17px;
+  }
+
+  .gstInfo {
+    font-size: 13px;
+    line-height: 1.5;
+    word-break: break-word;
+  }
+
+  .checkoutBtn {
+    padding: 14px 16px;
+    font-size: 15px;
+  }
+
+  .guaranteeBadge {
+    padding: 10px;
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 359.98px) {
+  .yourCartHeading {
+    font-size: 20px;
+  }
+
+  .planBoxTitle,
+  .summaryTitle {
+    padding: 14px 16px;
+    font-size: 18px;
+  }
+
+  .planControls {
+    padding: 16px;
+  }
+
+  .cartProgress .stepWrapper .step {
+    font-size: 12px;
+    padding: 10px 4px;
+  }
+}

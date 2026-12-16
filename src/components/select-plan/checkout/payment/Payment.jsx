@@ -14,6 +14,7 @@ import {
   FaUniversity,
 } from "react-icons/fa";
 import styles from "@/components/select-plan/checkout/payment/Payment.module.css";
+import selectPlanStyles from "@/components/select-plan/SelectPlan.module.css";
 
 const Payment = () => {
   const [activeMethod, setActiveMethod] = useState("upi");
@@ -53,15 +54,23 @@ const Payment = () => {
   };
 
   return (
-    <section className="select-plan-section position-relative py-5">
+    <section
+      className={`${selectPlanStyles.selectPlanSection} position-relative py-5`}
+    >
       <div className="container">
-        <h2 className="your-cart-heading mb-4">Complete Payment</h2>
+        <h2 className={`${selectPlanStyles.yourCartHeading} mb-4`}>
+          Complete Payment
+        </h2>
 
-        <div className="cart-progress mb-5">
-          <div className="step-wrapper">
-            <div className="step">Select Plan</div>
-            <div className="step">Checkout</div>
-            <div className="step active">Payment</div>
+        <div className={`${selectPlanStyles.cartProgress} mb-5`}>
+          <div className={selectPlanStyles.stepWrapper}>
+            <div className={selectPlanStyles.step}>Select Plan</div>
+            <div className={selectPlanStyles.step}>Checkout</div>
+            <div
+              className={`${selectPlanStyles.step} ${selectPlanStyles.stepActive}`}
+            >
+              Payment
+            </div>
           </div>
         </div>
 

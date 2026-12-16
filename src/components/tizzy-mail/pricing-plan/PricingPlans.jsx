@@ -1,13 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { FaCheckCircle } from "react-icons/fa";
 import styles from "@/components/tizzy-mail/pricing-plan/PricingPlans.module.css";
+import { useRouter } from "next/router";
+import { useDispatch } from "react-redux";
+import { useProvidersMutation } from "@/redux/apis/providersApi";
 import { useProviderPlanMutation } from "@/redux/apis/providerPlansApi";
+import { useBuyNowMutation } from "@/redux/apis/buyNowApi";
+import { setBuyNowPlan } from "@/redux/slices/userSlice";
+import { useToast } from "@/custom-hooks/toast/ToastProvider";
 
-const PLAN_PAYLOAD = {};
+const asList = (value) => (Array.isArray(value) ? value : []);
 
 const normalizeFeatures = (features) => {
   if (Array.isArray(features)) return features;
@@ -22,31 +28,68 @@ const normalizeFeatures = (features) => {
 
 const PricingPlans = () => {
   const pathname = usePathname();
+  const router = useRouter();
+  const dispatch = useDispatch();
+  const { showToast } = useToast();
+  const [providers, { data: providersData }] = useProvidersMutation();
   const [providerPlan, { data, isLoading, isSuccess, error }] =
     useProviderPlanMutation();
+  const [buyNow] = useBuyNowMutation();
+  const [loadingPlanId, setLoadingPlanId] = useState(null);
 
-  useEffect(() => {
-    if (pathname === "/tizzy-mail") {
-      providerPlan({
-        body: {
-          provider_id: "",
-          variant_id: "",
-          partner_id: "",
-        },
-      });
+  const handleBuyNow = async (planId) => {
+    if (!planId) {
+      showToast("Plan not found.", "error");
+      return;
     }
-  }, [pathname, providerPlan]);
+    setLoadingPlanId(planId);
+    try {
+      const res = await buyNow({ plan_id: planId }).unwrap();
+      if (!res?.success || !res?.data) {
+        showToast(res?.message || "Unable to load plan.", "error");
+        return;
+      }
+      dispatch(setBuyNowPlan(res.data));
+      router.push("/my-cart");
+    } catch (err) {
+      showToast(
+        err?.data?.message || "Unable to start buy now. Please try again.",
+        "error",
+      );
+    } finally {
+      setLoadingPlanId(null);
+    }
+  };
 
   useEffect(() => {
-    if (isSuccess) console.log("Provider plans response:", data);
-    if (error) console.error("Provider plans error:", error);
-  }, [isSuccess, error, data]);
+    if (pathname === "/tizzy-mail") providers();
+  }, [pathname, providers]);
 
-  const apiPlans = Array.isArray(data?.data)
-    ? data.data
-    : Array.isArray(data)
-      ? data
-      : [];
+  useEffect(() => {
+    if (pathname !== "/tizzy-mail") return;
+
+    const provider = asList(providersData?.data).find(
+      (item) =>
+        item?.slug === "tizzy" ||
+        String(item?.name || "")
+          .toLowerCase()
+          .includes("tizzy"),
+    );
+    if (!provider?.id) return;
+
+    providerPlan({
+      body: { provider_id: provider.id, variant_id: 0 },
+    });
+  }, [pathname, providersData, providerPlan]);
+
+  const apiPlans = asList(data?.data?.plans);
+
+  const billingLabel = (cycle) => {
+    const value = String(cycle || "").toLowerCase();
+    if (value.includes("year")) return "User/Year";
+    if (value.includes("month")) return "User/Month";
+    return cycle || "User/Year";
+  };
 
   return (
     <section className="workspace-plan-section pt-100 pb-100" id="pricing">
@@ -90,9 +133,9 @@ const PricingPlans = () => {
           )}
 
           {apiPlans.map((plan, index) => {
-            const title = plan.title || plan.name || plan.plan_name;
-            const label = plan.label || plan.variant_name || plan.type;
-            const price = plan.price ?? plan.amount;
+            const title = plan.name;
+            const label = plan.storage;
+            const price = plan.formatted_price || `₹${plan.price}`;
             const features = normalizeFeatures(plan.features);
 
             return (
@@ -108,29 +151,44 @@ const PricingPlans = () => {
                     <h3 className="div-text mb-0 weight-Bold">{title}</h3>
                   </div>
                   <div className="plans-details">
-                    <h4 className="small-text mb-0 weight-SemiBold most-popular">
-                      {label}
-                    </h4>
+                    {label && (
+                      <h4 className="small-text mb-0 weight-SemiBold most-popular">
+                        {label}
+                      </h4>
+                    )}
                     <div className="plans-details-text">
                       <h5 className="div-title mb-0 weight-SemiBold">
                         {price}
                       </h5>
                       <span className="extra-small-text d-block mb-0">
-                        User/Month
+                        {billingLabel(plan.billing_cycle)}
                       </span>
                       <span className="extra-small-text d-block mb-0">
                         GST 18% Additional
                       </span>
                     </div>
                     <div className="plans-details-text microsoft-360-buy-btn">
-                      <button
-                        type="button"
-                        className="buy-now"
-                        data-bs-toggle="modal"
-                        data-bs-target="#exampleModal"
-                      >
-                        Buy Now
-                      </button>
+                      {plan.enquiry ? (
+                        <button
+                          type="button"
+                          className="buy-now"
+                          data-bs-toggle="modal"
+                          data-bs-target="#exampleModal"
+                        >
+                          Inquiry Now
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="buy-now"
+                          disabled={loadingPlanId === plan.id}
+                          onClick={() => handleBuyNow(plan.id)}
+                        >
+                          {loadingPlanId === plan.id
+                            ? "Loading..."
+                            : "Buy Now"}
+                        </button>
+                      )}
                     </div>
                     <div className="qty-wrapper-bg features">
                       <h6 className="p-content mb-0 weight-SemiBold">
