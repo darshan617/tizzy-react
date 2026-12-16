@@ -3441,6 +3441,7 @@ p {
 
   .banner-text {
     padding-right: 90px;
+    z-index: 1;
   }
 
   .workspace-include .workspace-include-list img {

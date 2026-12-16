@@ -18,58 +18,43 @@ import logo from "@/assets/Navbar/logo.png";
 import Cookies from "js-cookie";
 import { useRouter } from "next/router";
 import { usePathname } from "next/navigation";
+import { useLogoutMutation } from "@/redux/apis/loginApi";
+
+const MANAGED_SERVICE_OPTIONS = [
+  { label: "Migration", link: "/migration" },
+  { label: "Backup & Restore", link: "#" },
+];
+
+function Loader({ loading }) {
+  return (
+    <div id="loader" className={loading ? "" : "fade-out"}>
+      <Image src={logo} alt="Tizzy Cloud Logo" className="logo" />
+      <div className="progress-container">
+        <div
+          className="progress-bar"
+          id="progress"
+          style={{ width: "100%" }}
+        ></div>
+      </div>
+      <p className="loading-text">Loading...</p>
+    </div>
+  );
+}
 
 const Navbar = () => {
-  function Loader({ loading }) {
-    return (
-      <div id="loader" className={loading ? "" : "fade-out"}>
-        {" "}
-        <Image src={logo} alt="Tizzy Cloud Logo" className="logo" />{" "}
-        <div className="progress-container">
-          {" "}
-          <div
-            className="progress-bar"
-            id="progress"
-            style={{ width: "100%" }}
-          ></div>{" "}
-        </div>{" "}
-        <p className="loading-text">Loading...</p>{" "}
-      </div>
-    );
-  }
-
   const [isDropdownOpen, setIsDropdownOpen] = useState("");
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isUserLoginIn, setIsUserLoginIn] = useState(false);
   const [userData, setUserData] = useState(null);
   const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
-  const profileDropdownRef = useRef(null);
-  const router = useRouter();
-  // const isUserLoginIn = (() => {
-  //   try {
-  //     const cookie = Cookies.get("userData");
-  //     if (!cookie) return false;
-
-  //     const parsed = JSON.parse(cookie);
-  //     return Object.keys(parsed).length > 0;
-  //   } catch {
-  //     return false;
-  //   }
-  // })();
-  // const userData = (() => {
-  //   try {
-  //     const cookie = Cookies.get("userData");
-  //     if (!cookie) return null;
-
-  //     const parsed = JSON.parse(cookie);
-  //     return parsed;
-  //   } catch (error) {
-  //     return null;
-  //   }
-  // })();
-
   const [loading, setLoading] = useState(false);
+
+  const profileDropdownRef = useRef(null);
+  const navRef = useRef(null);
+  const router = useRouter();
   const pathname = usePathname();
+  const [logout, { isLoading: isLoggingOut }] = useLogoutMutation();
+
   useEffect(() => {
     try {
       const cookie = Cookies.get("userData");
@@ -88,41 +73,16 @@ const Navbar = () => {
     }
   }, [pathname]);
 
-  const MANAGED_SERVICE_OPTIONS = [
-    {
-      label: "Migration",
-      link: "/migration",
-    },
-    {
-      label: "Backup & Restore",
-      link: "#",
-    },
-  ];
-  const navRef = useRef(null);
-
   useEffect(() => {
     setLoading(false);
   }, [pathname]);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setLoading(false);
-    }, 3500); // 3.5 sec delay
+    if (!loading) return;
 
+    const timer = setTimeout(() => setLoading(false), 3500);
     return () => clearTimeout(timer);
-  }, [pathname]);
-
-  const handleLinkClick = () => {
-    setLoading(true);
-  };
-
-  const handleLogout = () => {
-    Cookies.remove("userData");
-    setIsProfileDropdownOpen(false);
-    setIsUserLoginIn(false);
-    setUserData(null);
-    router.reload();
-  };
+  }, [loading]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -141,17 +101,44 @@ const Navbar = () => {
   useEffect(() => {
     const handleScroll = () => {
       if (!navRef.current) return;
-
-      if (window.scrollY > 45) {
-        navRef.current.classList.add(styles.fixedNav);
-      } else {
-        navRef.current.classList.remove(styles.fixedNav);
-      }
+      navRef.current.classList.toggle(styles.fixedNav, window.scrollY > 45);
     };
 
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
+
+  // Show the loader only when going to a different page
+  const handleLinkClick = (event) => {
+    // Ignore clicks that open a new tab or window
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+
+    if (event.currentTarget.getAttribute("href") !== pathname) {
+      setLoading(true);
+    }
+  };
+
+  const handleLogout = async () => {
+    if (isLoggingOut) return;
+
+    try {
+      await logout().unwrap();
+    } catch (error) {
+      console.error("Logout request failed:", error);
+    } finally {
+      // Clear the client session even if the API call fails
+      Cookies.remove("userData");
+      setIsUserLoginIn(false);
+      setUserData(null);
+      setIsProfileDropdownOpen(false);
+      setIsSidebarOpen(false);
+      router.replace("/auth/login");
+    }
+  };
+
+  const userName = userData?.name || "";
+  const userInitial = userName.charAt(0).toUpperCase();
+
   return (
     <>
       <Loader loading={loading} />
@@ -201,17 +188,15 @@ const Navbar = () => {
                     <button
                       type="button"
                       className={styles.profileTrigger}
-                      onClick={() =>
-                        setIsProfileDropdownOpen((prev) => !prev)
-                      }
+                      onClick={() => setIsProfileDropdownOpen((prev) => !prev)}
                       aria-expanded={isProfileDropdownOpen}
                       aria-haspopup="true"
                     >
-                      <div className={styles.profileAvatar}>
-                        {userData?.name?.charAt(0)?.toUpperCase() || ""}
-                      </div>
-                      <span className={`${styles.profileNameTop} d-none d-md-inline`}>
-                        {userData?.name || ""}
+                      <div className={styles.profileAvatar}>{userInitial}</div>
+                      <span
+                        className={`${styles.profileNameTop} d-none d-md-inline`}
+                      >
+                        {userName}
                       </span>
                     </button>
 
@@ -219,20 +204,18 @@ const Navbar = () => {
                       <div className={styles.profileMenu}>
                         <div className={styles.profileMenuHeader}>
                           <div className={styles.profileMenuAvatar}>
-                            {userData?.name?.charAt(0)?.toUpperCase() || ""}
+                            {userInitial}
                           </div>
-                          <p className={styles.profileMenuName}>
-                            {userData?.name || ""}
-                          </p>
+                          <p className={styles.profileMenuName}>{userName}</p>
                         </div>
 
                         <div className={styles.profileMenuBody}>
                           <Link
                             href="/dashboard"
                             className={styles.profileMenuItem}
-                            onClick={() => {
+                            onClick={(event) => {
                               setIsProfileDropdownOpen(false);
-                              handleLinkClick();
+                              handleLinkClick(event);
                             }}
                           >
                             <FaRegUser size={16} />
@@ -241,9 +224,9 @@ const Navbar = () => {
                           <Link
                             href="/my-orders"
                             className={styles.profileMenuItem}
-                            onClick={() => {
+                            onClick={(event) => {
                               setIsProfileDropdownOpen(false);
-                              handleLinkClick();
+                              handleLinkClick(event);
                             }}
                           >
                             <BsBoxSeam size={16} />
@@ -254,9 +237,12 @@ const Navbar = () => {
                             type="button"
                             className={styles.profileLogoutBtn}
                             onClick={handleLogout}
+                            disabled={isLoggingOut}
                           >
                             <IoPowerOutline size={16} />
-                            <span>Logout</span>
+                            <span>
+                              {isLoggingOut ? "Logging out..." : "Logout"}
+                            </span>
                           </button>
                         </div>
                       </div>
@@ -269,9 +255,13 @@ const Navbar = () => {
                       color="var(--color-c0daf9)"
                       className="mx-1"
                     />
-                    <Link href="auth/login">Log In</Link>
+                    <Link href="/auth/login" onClick={handleLinkClick}>
+                      Log In
+                    </Link>
                     <span> / </span>
-                    <Link href="/auth/signup">Sign Up</Link>
+                    <Link href="/auth/signup" onClick={handleLinkClick}>
+                      Sign Up
+                    </Link>
                   </li>
                 )}
               </ul>
@@ -283,7 +273,7 @@ const Navbar = () => {
         <div className={styles.mainNav} ref={navRef}>
           <div className="mainContainer">
             <div className={styles.mainMenuWrapper}>
-              <Link href="/">
+              <Link href="/" onClick={handleLinkClick}>
                 <Image
                   src={mainLogo}
                   className={styles.mainLogo}
@@ -293,22 +283,22 @@ const Navbar = () => {
                 />
               </Link>
               <div className={styles.menuLinks}>
-                <Link href={"/tizzy-mail"} onClick={handleLinkClick}>
+                <Link href="/tizzy-mail" onClick={handleLinkClick}>
                   Tizzy Mail
                 </Link>
-                <Link href={"/cloud-microsoft-365"} onClick={handleLinkClick}>
+                <Link href="/cloud-microsoft-365" onClick={handleLinkClick}>
                   Microsoft 365
                 </Link>
-                <Link href={"/google-workspace"} onClick={handleLinkClick}>
+                <Link href="/google-workspace" onClick={handleLinkClick}>
                   Google Workspace
                 </Link>
-                <Link href={"/migration"} onClick={handleLinkClick}>
+                <Link href="/migration" onClick={handleLinkClick}>
                   Migration
                 </Link>
                 <CustomDropdown
                   isDropdownOpen={isDropdownOpen}
-                  mainText={"Managed Services"}
-                  actionOn={"hover"}
+                  mainText="Managed Services"
+                  actionOn="hover"
                   onMouseEnter={() => setIsDropdownOpen("managed-service")}
                   onMouseLeave={() => setIsDropdownOpen("")}
                   onClick={() => setIsDropdownOpen("managed-service")}
@@ -316,7 +306,12 @@ const Navbar = () => {
                   options={MANAGED_SERVICE_OPTIONS}
                 />
 
-                <Link href={"/my-cart"} className={styles.cartCountWrapper}>
+                <Link
+                  href="/my-cart"
+                  className={styles.cartCountWrapper}
+                  onClick={handleLinkClick}
+                  aria-label="My cart"
+                >
                   <BsCart size={22} color="#8a8a8a" />
                   <span className={styles.cartCount}>01</span>
                 </Link>
@@ -331,6 +326,7 @@ const Navbar = () => {
           </div>
         </div>
       </header>
+
       {pathname !== "/thank-you" && (
         <div className={styles.bottomHeader}>
           <div className="container container-1760">
@@ -410,12 +406,13 @@ const Navbar = () => {
               <div
                 className={`${styles.workspaceRight} ${styles.workspaceRightDesktop} d-flex justify-content-end`}
               >
-                <ArrowButton text="Get Start Now" link="/contact" />
+                <ArrowButton text="Get Started Now" link="/contact" />
               </div>
             </div>
           </div>
         </div>
       )}
+
       <Sidebar
         isSidebarOpen={isSidebarOpen}
         setIsSidebarOpen={setIsSidebarOpen}
@@ -423,6 +420,8 @@ const Navbar = () => {
         setIsDropdownOpen={setIsDropdownOpen}
         isUserLoginIn={isUserLoginIn}
         userData={userData}
+        handleLogout={handleLogout}
+        isLoggingOut={isLoggingOut}
       />
     </>
   );
