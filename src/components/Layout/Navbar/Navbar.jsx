@@ -168,7 +168,7 @@ const Navbar = () => {
                 </li>
 
                 <li className={styles.helpline}>
-                  <a href="tel:+919925992599">
+                  <Link href="tel:+919925992599">
                     <Image
                       src={helplineImg}
                       alt="Helpline"
@@ -176,7 +176,7 @@ const Navbar = () => {
                       height={20}
                     />{" "}
                     +91 9925 9925 99
-                  </a>
+                  </Link>
                 </li>
 
                 {/* Auth Section */}
@@ -309,11 +309,11 @@ const Navbar = () => {
                 <Link
                   href="/my-cart"
                   className={styles.cartCountWrapper}
-                  onClick={handleLinkClick}
+                  // onClick={handleLinkClick}
                   aria-label="My cart"
                 >
                   <BsCart size={22} color="#8a8a8a" />
-                  <span className={styles.cartCount}>01</span>
+                  {/* <span className={styles.cartCount}>01</span> */}
                 </Link>
               </div>
               <div
