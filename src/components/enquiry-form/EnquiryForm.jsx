@@ -1,10 +1,8 @@
-import React, { useState, useRef } from "react";
-import ReCAPTCHA from "react-google-recaptcha";
+import React, { useState } from "react";
 import styles from "@/components/enquiry-form/EnquiryForm.module.css";
 import { usePathname, useRouter } from "next/navigation";
 import { SlEnvolope } from "react-icons/sl";
-
-const SITE_KEY = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY;
+import { useContactFormMutation } from "@/redux/apis/contactFormApi";
 
 const EnquiryForm = () => {
   const [show, setShow] = useState(false);
@@ -12,13 +10,12 @@ const EnquiryForm = () => {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [message, setMessage] = useState("");
-  const [captchaToken, setCaptchaToken] = useState(null);
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
 
-  const recaptchaRef = useRef(null);
   const pathname = usePathname();
   const router = useRouter();
+  const [contactForm] = useContactFormMutation();
 
   if (pathname === "/thank-you") return null;
 
@@ -28,20 +25,17 @@ const EnquiryForm = () => {
   const validate = () => {
     const newErrors = {};
 
-    if (!name.trim()) newErrors.name = "name is required.";
+    if (!name?.trim()) newErrors.name = "name is required.";
 
-    if (!email.trim()) newErrors.email = "Valid email is required.";
+    if (!email?.trim()) newErrors.email = "Valid email is required.";
     else if (!emailRegex.test(email))
       newErrors.email = "Please enter valid email_id.";
 
-    if (!phone.trim()) newErrors.phone = "contact no is required.";
+    if (!phone?.trim()) newErrors.phone = "contact no is required.";
     else if (!phoneRegex.test(phone))
       newErrors.phone = "Enter a valid 10-digit mobile number!";
 
-    if (!message.trim()) newErrors.message = "Please, leave us a message.";
-
-    if (!captchaToken)
-      newErrors.captcha = "Please verify that you are not a robot.";
+    if (!message?.trim()) newErrors.message = "Please, leave us a message.";
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -52,31 +46,34 @@ const EnquiryForm = () => {
 
     setSubmitting(true);
     try {
-      const res = await fetch("/api/enquiry", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name,
-          email,
-          phone,
-          message,
-          captchaToken,
-        }),
-      });
+      const res = await contactForm({
+        name: name?.trim(),
+        email: email?.trim(),
+        phone,
+        message: message?.trim(),
+      }).unwrap();
 
-      if (!res.ok) throw new Error("Submission failed");
+      if (res?.success === false) {
+        throw new Error(res?.message || "Submission failed");
+      }
 
+      setName("");
+      setEmail("");
+      setPhone("");
+      setMessage("");
+      setErrors({});
       setShow(false);
       router.push("/thank-you");
     } catch (err) {
       setErrors((prev) => ({
         ...prev,
-        form: "Something went wrong. Please try again.",
+        form:
+          err?.data?.message ||
+          err?.message ||
+          "Something went wrong. Please try again.",
       }));
     } finally {
       setSubmitting(false);
-      recaptchaRef.current?.reset();
-      setCaptchaToken(null);
     }
   };
 
@@ -99,7 +96,7 @@ const EnquiryForm = () => {
         className={`${styles.InquiryPanel} ${styles.InquiryForm} ${show ? "active" : ""}`}
       >
         <div className={`${styles.InquiryHeader}`}>
-          <h2 className="div-text color-0355ac mb-0">Connect with us</h2>
+          <h2 className="div-text color-0355ac mb-0"> </h2>
           <button
             type="button"
             id="closeInquiry"
@@ -119,14 +116,14 @@ const EnquiryForm = () => {
               className="form-control"
               placeholder="Enter Name *"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => setName(e?.target?.value ?? "")}
             />
-            {errors.name && (
+            {errors?.name && (
               <span
                 id="RequiredFieldValidator5"
                 style={{ color: "Red", fontSize: "X-Small" }}
               >
-                {errors.name}
+                {errors?.name}
               </span>
             )}
           </div>
@@ -139,14 +136,14 @@ const EnquiryForm = () => {
               className="form-control"
               placeholder="Enter E-mail Id *"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => setEmail(e?.target?.value ?? "")}
             />
-            {errors.email && (
+            {errors?.email && (
               <span
                 id="RequiredFieldValidator7"
                 style={{ color: "Red", fontSize: "X-Small" }}
               >
-                {errors.email}
+                {errors?.email}
               </span>
             )}
           </div>
@@ -162,16 +159,16 @@ const EnquiryForm = () => {
               placeholder="Enter Phone Number *"
               value={phone}
               onChange={(e) => {
-                const value = e.target.value.replace(/\D/g, "");
+                const value = e?.target?.value?.replace(/\D/g, "") ?? "";
                 setPhone(value);
               }}
             />
-            {errors.phone && (
+            {errors?.phone && (
               <span
                 id="RegularExpressionValidator3"
                 style={{ color: "Red", fontSize: "X-Small" }}
               >
-                {errors.phone}
+                {errors?.phone}
               </span>
             )}
           </div>
@@ -184,42 +181,23 @@ const EnquiryForm = () => {
               placeholder="Message / Requirement *"
               style={{ resize: "none" }}
               value={message}
-              onChange={(e) => setMessage(e.target.value)}
+              onChange={(e) => setMessage(e?.target?.value ?? "")}
               rows={3}
             />
-            {errors.message && (
+            {errors?.message && (
               <span
                 id="RequiredFieldValidator9"
                 style={{ color: "Red", fontSize: "X-Small" }}
               >
-                {errors.message}
+                {errors?.message}
               </span>
             )}
           </div>
 
-          {/* <div className="col-12 form-group">
-            <div id="recaptchaQuickEnquiry">
-              <ReCAPTCHA
-                ref={recaptchaRef}
-                sitekey={SITE_KEY}
-                onChange={(token) => {
-                  setCaptchaToken(token);
-                  setErrors((prev) => ({ ...prev, captcha: undefined }));
-                }}
-                onExpired={() => setCaptchaToken(null)}
-              />
-            </div>
-            {errors.captcha && (
-              <span style={{ color: "Red", fontSize: "X-Small" }}>
-                {errors.captcha}
-              </span>
-            )}
-          </div> */}
-
-          {errors.form && (
+          {errors?.form && (
             <div className="col-12 form-group">
               <span style={{ color: "Red", fontSize: "X-Small" }}>
-                {errors.form}
+                {errors?.form}
               </span>
             </div>
           )}

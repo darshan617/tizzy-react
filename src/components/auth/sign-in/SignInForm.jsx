@@ -183,15 +183,14 @@ const SignInForm = () => {
                     <button
                       type="submit"
                       id="submit"
-                      disabled={isLogging}
                       className="btn btn-register mb-4 text-white d-flex align-items-center justify-content-center gap-2"
                     >
-                      {isLogging && (
+                      {/* {isLogging && (
                         <span
                           className="spinner-border spinner-border-sm"
                           role="status"
                         ></span>
-                      )}
+                      )} */}
                       <span id="btn-text">
                         {isLogging ? "Logging in..." : "Login"}
                       </span>
