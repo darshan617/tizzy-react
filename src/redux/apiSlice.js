@@ -23,6 +23,7 @@ export const apiSlice = createApi({
     "cartUpdate",
     "checkout",
     "coupon",
+    "contactForm",
   ],
   endpoints: (builder) => ({}),
 });
