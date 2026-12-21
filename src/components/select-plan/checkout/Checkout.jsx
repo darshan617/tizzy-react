@@ -8,8 +8,10 @@ import { useToast } from "@/custom-hooks/toast/ToastProvider";
 import { RiGlobalLine, RiQuestionLine } from "react-icons/ri";
 import {
   useCheckoutMutation,
+  useCheckDomainRequestMutation,
   useGetCheckoutDetailsQuery,
   useUpdateCheckoutDetailsMutation,
+  useVerifyCheckoutPaymentMutation,
 } from "@/redux/apis/checkoutApi";
 import { useRouter } from "next/router";
 import { IoMdArrowBack } from "react-icons/io";
@@ -38,6 +40,41 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MOBILE_REGEX = /^[6-9]\d{9}$/;
 
 const DOMAIN_REGEX = /^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/;
+const RAZORPAY_SCRIPT_URL = "https://checkout.razorpay.com/v1/checkout.js";
+
+let razorpayScriptPromise;
+
+const ensureRazorpayLoaded = () => {
+  if (typeof window === "undefined") {
+    return Promise.reject(
+      new Error("Razorpay is only available in a browser."),
+    );
+  }
+  if (window.Razorpay) return Promise.resolve(window.Razorpay);
+
+  if (!razorpayScriptPromise) {
+    razorpayScriptPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = RAZORPAY_SCRIPT_URL;
+      script.async = true;
+      script.onload = () => {
+        if (window.Razorpay) {
+          resolve(window.Razorpay);
+        } else {
+          razorpayScriptPromise = null;
+          reject(new Error("Razorpay failed to initialize."));
+        }
+      };
+      script.onerror = () => {
+        razorpayScriptPromise = null;
+        reject(new Error("Could not load Razorpay."));
+      };
+      document.body.appendChild(script);
+    });
+  }
+
+  return razorpayScriptPromise;
+};
 
 const formatMoney = (value, symbol = "₹") =>
   `${symbol}${Number(value || 0).toLocaleString("en-IN", {
@@ -61,6 +98,9 @@ const Checkout = () => {
     useRemoveCouponMutation();
   const [searchGstin, { isLoading: isSearching }] = useSearchGstinMutation();
   const [checkout, { isLoading: isCheckingout }] = useCheckoutMutation();
+  const [verifyCheckoutPayment, { isLoading: isVerifyingPayment }] =
+    useVerifyCheckoutPaymentMutation();
+  const [checkDomainRequest] = useCheckDomainRequestMutation();
   const {
     data: checkoutResponse,
     isLoading: isCheckoutLoading,
@@ -83,6 +123,7 @@ const Checkout = () => {
   const [userDetails, setUserDetails] = useState(initialState);
   const [errors, setErrors] = useState({});
   const [domainInput, setDomainInput] = useState("");
+  const [domainCheck, setDomainCheck] = useState(null);
   const [selectedDomain, setSelectedDomain] = useState("");
   const [showCompanyDetails, setShowCompanyDetails] = useState(false);
   const [isValidGstIn, setIsValidGstIn] = useState(false);
@@ -96,6 +137,48 @@ const Checkout = () => {
       if (updateTimeoutRef.current) clearTimeout(updateTimeoutRef.current);
     };
   }, []);
+
+  useEffect(() => {
+    const domain = domainInput.trim().toLowerCase();
+    if (!DOMAIN_REGEX.test(domain)) return;
+
+    let isCurrent = true;
+    const timeoutId = setTimeout(async () => {
+      try {
+        const response = await checkDomainRequest({
+          domain_name: domain,
+          plan_id: cart?.plan_id,
+        }).unwrap();
+        if (!isCurrent) return;
+
+        const result = response?.data || response;
+        setDomainCheck({
+          domain,
+          status:
+            response?.success !== false && result?.available === true
+              ? "available"
+              : "unavailable",
+          message:
+            response?.message ||
+            result?.message ||
+            "This domain is not available for this plan.",
+        });
+      } catch (error) {
+        if (!isCurrent) return;
+        setDomainCheck({
+          domain,
+          status: "error",
+          message:
+            error?.data?.message || "Could not check domain availability.",
+        });
+      }
+    }, 500);
+
+    return () => {
+      isCurrent = false;
+      clearTimeout(timeoutId);
+    };
+  }, [domainInput, checkDomainRequest, cart?.plan_id]);
 
   useEffect(() => {
     if (!checkoutData || hasPrefill) return;
@@ -151,6 +234,7 @@ const Checkout = () => {
   const subtotal = orderSummary?.subtotal ?? cart?.subtotal ?? 0;
   const discount =
     Number(orderSummary?.discount_amount ?? cart?.discount_amount) || 0;
+  const discountedSubtotal = Math.max((Number(subtotal) || 0) - discount, 0);
   const tax = orderSummary?.gst_amount ?? cart?.gst_amount;
   const total = orderSummary?.total_amount ?? cart?.total_amount ?? subtotal;
   const taxNote =
@@ -217,6 +301,11 @@ const Checkout = () => {
       return;
     }
 
+    if (domainCheck?.domain !== domain || domainCheck?.status !== "available") {
+      showToast("Wait for the domain availability check to complete.", "error");
+      return;
+    }
+
     if (updateTimeoutRef.current) clearTimeout(updateTimeoutRef.current);
 
     try {
@@ -238,6 +327,24 @@ const Checkout = () => {
   };
 
   const handleRemoveDomain = () => setSelectedDomain("");
+
+  const handleDomainInputChange = (e) => {
+    const value = e.target.value;
+    const domain = value.trim().toLowerCase();
+
+    setDomainInput(value);
+    if (!domain) {
+      setDomainCheck(null);
+    } else if (!DOMAIN_REGEX.test(domain)) {
+      setDomainCheck({
+        domain,
+        status: "invalid",
+        message: "Enter a full domain, e.g. example.com.",
+      });
+    } else {
+      setDomainCheck({ domain, status: "checking" });
+    }
+  };
 
   const handleApplyCoupon = async () => {
     if (isApplyingCoupon) return;
@@ -404,13 +511,79 @@ const Checkout = () => {
         promo_code: appliedCouponCode || promoCode.trim(),
       }).unwrap();
 
-      if (res?.success) {
-        showToast("Checkout successful.", "success");
-      } else {
+      if (res?.success !== true) {
         showToast(res?.message || "Checkout failed.", "error");
+        return;
       }
+
+      const order = res?.data;
+      const razorpay = order?.razorpay;
+      if (!order?.order_id || !razorpay?.key || !razorpay?.order_id) {
+        showToast(
+          "Payment details were missing from the checkout response.",
+          "error",
+        );
+        return;
+      }
+
+      const RazorpayCheckout = await ensureRazorpayLoaded();
+      const razorpayCheckout = new RazorpayCheckout({
+        key: razorpay.key,
+        amount: razorpay.amount,
+        currency: razorpay.currency,
+        name: razorpay.name,
+        description: razorpay.description,
+        order_id: razorpay.order_id,
+        prefill: razorpay.prefill,
+        notes: razorpay.notes,
+        handler: async (paymentResponse) => {
+          try {
+            const verification = await verifyCheckoutPayment({
+              order_id: order.order_id,
+              razorpay_payment_id: paymentResponse.razorpay_payment_id,
+              razorpay_order_id: razorpay.order_id,
+              razorpay_signature: paymentResponse.razorpay_signature,
+            }).unwrap();
+
+            if (verification?.success === true) {
+              showToast(
+                verification?.message || "Payment successful.",
+                "success",
+              );
+              router.push("/");
+            } else {
+              showToast(
+                verification?.message || "Payment verification failed.",
+                "error",
+              );
+            }
+          } catch (error) {
+            showToast(
+              error?.data?.message || "Payment verification failed.",
+              "error",
+            );
+          }
+        },
+        theme: { color: "#3399cc" },
+        modal: {
+          ondismiss: () => {
+            showToast("Payment was cancelled.", "error");
+          },
+        },
+      });
+
+      razorpayCheckout.on("payment.failed", (paymentFailure) => {
+        showToast(
+          paymentFailure?.error?.description || "Payment failed.",
+          "error",
+        );
+      });
+      razorpayCheckout.open();
     } catch (error) {
-      showToast(error?.data?.message || "Checkout failed.", "error");
+      showToast(
+        error?.data?.message || error?.message || "Checkout failed.",
+        "error",
+      );
     }
   };
 
@@ -537,18 +710,41 @@ const Checkout = () => {
                           autoComplete="off"
                           className="form-control"
                           value={domainInput}
-                          onChange={(e) => setDomainInput(e.target.value)}
+                          onChange={handleDomainInputChange}
                           style={{ height: "55px", borderRadius: "10px" }}
                         />
                       </div>
                       <button
                         type="submit"
                         className={styles.domainBtn}
-                        disabled={isUpdating}
+                        disabled={
+                          isUpdating ||
+                          domainCheck?.domain !==
+                            domainInput.trim().toLowerCase() ||
+                          domainCheck?.status !== "available"
+                        }
                       >
                         {isUpdating ? "Adding..." : "Add"}
                       </button>
                     </form>
+                    {domainCheck && (
+                      <div
+                        className={`mt-2 small ${
+                          domainCheck.status === "available"
+                            ? "text-success"
+                            : domainCheck.status === "checking"
+                              ? "text-muted"
+                              : "text-danger"
+                        }`}
+                        aria-live="polite"
+                      >
+                        {domainCheck.status === "checking"
+                          ? "Checking domain availability..."
+                          : domainCheck.status === "available"
+                            ? domainCheck.message || "Domain is valid."
+                            : domainCheck.message}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -755,28 +951,38 @@ const Checkout = () => {
                 </div>
 
                 {hasCoupon && (
-                  <div className={selectPlanStyles.summaryItem}>
-                    <span
-                      className={`${selectPlanStyles.itemDescription} d-flex align-items-center gap-2`}
-                    >
-                      Coupon ({appliedCouponCode})
-                      <RxCross2
-                        role="button"
-                        title="Remove coupon"
-                        style={{
-                          cursor: isRemovingCoupon ? "wait" : "pointer",
-                          flexShrink: 0,
-                        }}
-                        onClick={handleRemoveCoupon}
-                      />
-                    </span>
-                    <span
-                      className={selectPlanStyles.itemPriceValue}
-                      style={{ color: "#32a953" }}
-                    >
-                      -{formatMoney(discount, currencySymbol)}
-                    </span>
-                  </div>
+                  <>
+                    <div className={selectPlanStyles.summaryItem}>
+                      <span
+                        className={`${selectPlanStyles.itemDescription} d-flex align-items-center gap-2`}
+                      >
+                        Coupon ({appliedCouponCode})
+                        <RxCross2
+                          role="button"
+                          title="Remove coupon"
+                          style={{
+                            cursor: isRemovingCoupon ? "wait" : "pointer",
+                            flexShrink: 0,
+                          }}
+                          onClick={handleRemoveCoupon}
+                        />
+                      </span>
+                      <span
+                        className={selectPlanStyles.itemPriceValue}
+                        style={{ color: "#32a953" }}
+                      >
+                        -{formatMoney(discount, currencySymbol)}
+                      </span>
+                    </div>
+                    <div className={selectPlanStyles.summaryItem}>
+                      <span className={selectPlanStyles.itemDescription}>
+                        Discounted Subtotal
+                      </span>
+                      <span className={selectPlanStyles.itemPriceValue}>
+                        {formatMoney(discountedSubtotal, currencySymbol)}
+                      </span>
+                    </div>
+                  </>
                 )}
 
                 <div className={selectPlanStyles.summaryItem}>
@@ -793,15 +999,6 @@ const Checkout = () => {
                     {tax != null
                       ? formatMoney(tax, currencySymbol)
                       : "Calculated at payment"}
-                  </span>
-                </div>
-
-                <div className={selectPlanStyles.summaryItem}>
-                  <span className={selectPlanStyles.itemDescription}>
-                    Subtotal
-                  </span>
-                  <span className={selectPlanStyles.itemPriceValue}>
-                    {formatMoney(subtotal, currencySymbol)}
                   </span>
                 </div>
 
@@ -885,6 +1082,35 @@ const Checkout = () => {
           </div>
         </div>
       </div>
+      {isVerifyingPayment && (
+        <div
+          className="modal d-block"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="payment-verification-message"
+          style={{ backgroundColor: "rgba(0, 0, 0, 0.5)", zIndex: 1055 }}
+        >
+          <div className="modal-dialog modal-dialog-centered">
+            <div className="modal-content p-4">
+              <div className="d-flex justify-content-center mb-3">
+                <div className="spinner-border text-success" role="status">
+                  <span className="visually-hidden">
+                    Verifying your payment...
+                  </span>
+                </div>
+              </div>
+              <p
+                id="payment-verification-message"
+                className="text-center m-0 fs-5"
+              >
+                Verifying your payment.
+                <br />
+                Please wait and do not refresh the page.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 };
