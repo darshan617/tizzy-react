@@ -1,5 +1,5 @@
 import Layout from "@/components/Layout/Layout";
-import MicroSoft365 from "@/components/microsoft-365/microsoft-banner/MicroSoft365";
+import CommonBanner from "@/components/microsoft-365/microsoft-banner/CommonBanner";
 import PartnerBanner from "@/assets/images/partner-banner.jpg";
 import React from "react";
 import PartnerWithUs from "@/components/partner-with-us/PartnerWithUs";
@@ -41,7 +41,7 @@ const partnerPage = () => {
         <title>Partner Program</title>
       </Head>
       <Layout>
-        <MicroSoft365
+        <CommonBanner
           title="Services that Partners Can offer"
           textColor="white"
           image={PartnerBanner}

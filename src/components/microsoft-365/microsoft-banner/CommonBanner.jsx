@@ -1,7 +1,8 @@
 import React from "react";
 import Image from "next/image";
+import Link from "next/link";
 
-const MicroSoft365 = ({
+const CommonBanner = ({
   title,
   description,
   image,
@@ -42,7 +43,7 @@ const MicroSoft365 = ({
               )}
 
               <div className="d-flex flex-column flex-lg-row gap-5 mt-40">
-                <a
+                <Link
                   href={buttonLink}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -68,7 +69,7 @@ const MicroSoft365 = ({
                       </svg>
                     </span>
                   </span>
-                </a>
+                </Link>
               </div>
             </div>
           </div>
@@ -105,4 +106,4 @@ const MicroSoft365 = ({
   );
 };
 
-export default MicroSoft365;
+export default CommonBanner;

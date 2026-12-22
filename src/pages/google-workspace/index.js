@@ -1,5 +1,5 @@
 import Layout from "@/components/Layout/Layout";
-import MicroSoft365 from "@/components/microsoft-365/microsoft-banner/MicroSoft365";
+import CommonBanner from "@/components/microsoft-365/microsoft-banner/CommonBanner";
 import googleWorkspaceBanner from "@/assets/images/workspace-banner.png";
 import React from "react";
 import { BsCheckCircleFill } from "react-icons/bs";
@@ -78,7 +78,7 @@ const googleWorkspacePage = () => {
       <title>Google Workspace </title>
     </Head>
       <Layout>
-        <MicroSoft365
+        <CommonBanner
           title="Google Workspace with Google AI"
           description="Work smarter and collaborate better with powerful productivity tools."
           image={googleWorkspaceBanner}
