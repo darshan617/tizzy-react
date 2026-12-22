@@ -175,7 +175,7 @@ const PricingPlans = () => {
                           data-bs-toggle="modal"
                           data-bs-target="#exampleModal"
                         >
-                          Inquiry Now
+                          Buy Now
                         </button>
                       ) : (
                         <button
