@@ -4,7 +4,7 @@ const providersApi = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
     providers: builder.mutation({
       query: () => ({
-        url: "https://stagingsuperadmin.tizzygroup.com/api/v1/partner/providers",
+        url: "https://stagingsuperadmin.tizzygroup.com/api/v1/b2c/providers",
         method: "GET",
       }),
       invalidatesTags: ["providers"],
