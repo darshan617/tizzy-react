@@ -265,7 +265,7 @@ const Navbar = () => {
                     <Link href="/auth/login" onClick={handleLinkClick}>
                       Log In
                     </Link>
-                    <span> / </span>
+                    <span className="text-white px-1"> / </span>
                     <Link href="/auth/signup" onClick={handleLinkClick}>
                       Sign Up
                     </Link>
