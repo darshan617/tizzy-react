@@ -25,13 +25,17 @@ import IntuneIcon from "@/assets/icon/intune_icon.png";
 import Purview from "@/assets/icon/purview.png";
 import Copilot from "@/assets/icon/copilot.svg";
 import { useProviderPlanMutation } from "@/redux/apis/providerPlansApi";
-
+import { useRouter } from "next/router";
+import { useDispatch } from "react-redux";
+import { useBuyNowMutation } from "@/redux/apis/buyNowApi";
+import { setBuyNowPlan } from "@/redux/slices/userSlice";
+import { useToast } from "@/custom-hooks/toast/ToastProvider";
 const APP_ICONS = {
-  word: { src: MicrosoftOfficeWord, label: "Microsoft Word" },
-  excel: { src: MicrosoftExcel, label: "Microsoft Excel" },
-  powerpoint: { src: MicrosoftOfficePowerPoint, label: "Microsoft PowerPoint" },
-  onenote: { src: MicrosoftOfficeOneNote, label: "Microsoft OneNote" },
-  outlook: { src: MicrosoftOutlook, label: "Microsoft Outlook" },
+  // word: { src: MicrosoftOfficeWord, label: "Microsoft Word" },
+  // excel: { src: MicrosoftExcel, label: "Microsoft Excel" },
+  // powerpoint: { src: MicrosoftOfficePowerPoint, label: "Microsoft PowerPoint" },
+  // onenote: { src: MicrosoftOfficeOneNote, label: "Microsoft OneNote" },
+  // outlook: { src: MicrosoftOutlook, label: "Microsoft Outlook" },
   exchange: { src: MicrosoftExchange, label: "Microsoft Exchange" },
   onedrive: { src: OneDrive, label: "OneDrive" },
   sharepoint: { src: MicrosoftOfficeSharePoint, label: "Microsoft SharePoint" },
@@ -44,9 +48,15 @@ const APP_ICONS = {
   windows11: { src: Windows11, label: "Windows 11" },
   intune: { src: IntuneIcon, label: "Intune" },
   defender: { src: WindowsDefender, label: "Windows Defender" },
-  purview: { src: Purview, label: "Purview" },
+  // purview: { src: Purview, label: "Purview" },
   copilot: { src: Copilot, label: "Copilot" },
 };
+
+// every imported icon, shown in the strip at the top
+const ALL_APPS = Object.entries(APP_ICONS).map(([key, icon]) => ({
+  key,
+  ...icon,
+}));
 
 const ICON_ALIASES = {
   intuneicon: "intune",
@@ -66,12 +76,18 @@ const normalizeKey = (value) =>
 
 const resolveIcon = (app) => {
   const raw = typeof app === "string" ? app : app?.name || app?.title || "";
-  const key = normalizeKey(raw);
-  const icon = APP_ICONS[ICON_ALIASES[key] || key];
-  return icon ? { key: ICON_ALIASES[key] || key, ...icon } : null;
+  const normalized = normalizeKey(raw);
+  const key = ICON_ALIASES[normalized] || normalized;
+
+  if (APP_ICONS[key]) return { key, ...APP_ICONS[key] };
+
+  // fall back to the image uploaded in the admin panel
+  return app?.image
+    ? { key: app.id ?? raw, src: app.image, label: raw, remote: true }
+    : null;
 };
 
-const VISIBLE_HIGHLIGHTS = 6;
+const VISIBLE_HIGHLIGHTS = 5;
 
 const asList = (value) => (Array.isArray(value) ? value : []);
 
@@ -86,20 +102,12 @@ const formatPrice = (value) => {
 const normalizeHighlights = (raw) =>
   asList(raw)
     .map((item, i) => {
-      if (typeof item === "string") {
-        return { text: item, hidden: i >= VISIBLE_HIGHLIGHTS };
-      }
+      if (typeof item === "string") return { text: item };
       const text = item?.text || item?.name || item?.title || item?.description;
-      if (!text) return null;
-      return {
-        text,
-        hidden:
-          typeof item.hidden === "boolean"
-            ? item.hidden
-            : i >= VISIBLE_HIGHLIGHTS,
-      };
+      return text ? { text } : null;
     })
-    .filter(Boolean);
+    .filter(Boolean)
+    .map((item, i) => ({ ...item, hidden: i >= VISIBLE_HIGHLIGHTS }));
 
 const normalizeApps = (raw) => {
   const seen = new Set();
@@ -123,8 +131,11 @@ const normalizePlan = (item, index) => ({
   highlights: normalizeHighlights(
     item?.highlights || item?.features || item?.plan_highlights,
   ),
-  apps: normalizeApps(item?.apps || item?.included_apps || item?.services),
+  apps: normalizeApps(item?.popular_apps),
   hideSeeAllFeatures: Boolean(item?.hide_see_all_features),
+  showContactSales: Boolean(
+    item?.enquiry || !(item?.price ?? item?.amount ?? item?.selling_price),
+  ),
 });
 
 const extractPlans = (response) => {
@@ -146,10 +157,10 @@ const colClassFor = (count) =>
     ? "col-xl-3 col-lg-3 col-md-6 col-sm-12 col-12"
     : "col-xl-4 col-lg-4 col-md-6 col-sm-12 col-12";
 
-const Highlights = ({ highlights }) => (
+const Highlights = ({ highlights, expanded }) => (
   <ul className="plans-details-list">
     {highlights.map((h, i) => (
-      <li key={i} className={h.hidden ? "hidden" : undefined}>
+      <li key={i} className={h.hidden && !expanded ? "hidden" : undefined}>
         <FaCheckCircle className={styles.checkCircle} />
         {h.text}
       </li>
@@ -157,90 +168,145 @@ const Highlights = ({ highlights }) => (
   </ul>
 );
 
-const PlanCard = ({ plan, colClass }) => (
-  <div
-    className={`${colClass} aos-init aos-animate`}
-    data-aos="fade-up"
-    data-aos-easing="linear"
-    data-aos-duration="800"
-  >
-    <div className="plan-box workspace-plan-box d-flex flex-column justify-content-between">
-      <div>
-        <div className="best-value">
-          <h3 className="div-text mb-0 weight-Regular">{plan.name}</h3>
-        </div>
-        <div className="plans-details">
-          {plan.badge && (
-            <h4 className="small-text mb-0 weight-SemiBold most-popular most-popular-offer">
-              {plan.badge}
-            </h4>
-          )}
-          <div className="plans-details-text">
-            <div
-              className="gst-bg"
-              style={{ padding: 0, background: "transparent" }}
-            >
-              <p className="small-text renews">{plan.tagline}</p>
-            </div>
-            <h3 className="div-title mb-0 weight-SemiBold">{plan.price}</h3>
-            <span className="extra-small-text d-block mb-0">
-              {plan.priceUnit}
-            </span>
-          </div>
-          <div className="gst-bg">
-            <p className="small-text renews">
-              (Annual subscription–auto renews) <br /> GST extra as applicable
-            </p>
-          </div>
+const PlanCard = ({ plan, colClass }) => {
+  const router = useRouter();
+  const dispatch = useDispatch();
+  const { showToast } = useToast();
+  const [buyNow, { isLoading: isBuying }] = useBuyNowMutation();
+  const [expanded, setExpanded] = useState(false);
+  const hasMoreFeatures = plan.highlights.some((h) => h.hidden);
 
-          <div>
-            <div className="qty-wrapper-bg features">
-              <h4 className="p-content mb-0 weight-SemiBold">
-                Plan highlights:
+  const handleBuyNow = async () => {
+    if (!plan?.id) {
+      showToast("Plan not found.", "error");
+      return;
+    }
+    try {
+      const res = await buyNow({ plan_id: plan.id }).unwrap();
+      if (!res?.success || !res?.data) {
+        showToast(res?.message || "Unable to load plan.", "error");
+        return;
+      }
+      dispatch(setBuyNowPlan(res.data));
+      router.push("/my-cart");
+    } catch (err) {
+      showToast(
+        err?.data?.message || "Unable to start buy now. Please try again.",
+        "error",
+      );
+    }
+  };
+
+  return (
+    <div
+      className={`${colClass} aos-init aos-animate`}
+      data-aos="fade-up"
+      data-aos-easing="linear"
+      data-aos-duration="800"
+    >
+      <div className="plan-box workspace-plan-box d-flex flex-column justify-content-between">
+        <div>
+          <div className="best-value">
+            <h3 className="div-text mb-0 weight-Regular">{plan.name}</h3>
+          </div>
+          <div className="plans-details">
+            {plan.badge && (
+              <h4 className="small-text mb-0 weight-SemiBold most-popular most-popular-offer">
+                {plan.badge}
               </h4>
+            )}
+            <div className="plans-details-text">
+              <div
+                className="gst-bg"
+                style={{ padding: 0, background: "transparent" }}
+              >
+                <p className="small-text renews">{plan.tagline}</p>
+              </div>
+              <h3 className="div-title mb-0 weight-SemiBold">{plan.price}</h3>
+              <span className="extra-small-text d-block mb-0">
+                {plan.priceUnit}
+              </span>
             </div>
-            <div className="more-details-box">
-              <Highlights highlights={plan.highlights} />
-              <div className="features-bottom">
-                <a
-                  href="javascript:void(0)"
-                  className="more-details p-content"
-                  style={
-                    plan.hideSeeAllFeatures ? { display: "none" } : undefined
-                  }
-                >
-                  See All Features
-                </a>
+            <div className="gst-bg">
+              <p className="small-text renews">
+                (Annual subscription–auto renews) <br /> GST extra as applicable
+              </p>
+            </div>
+
+            <div>
+              <div className="qty-wrapper-bg features">
+                <h4 className="p-content mb-0 weight-SemiBold">
+                  Plan highlights:
+                </h4>
+              </div>
+              <div className="more-details-box">
+                <Highlights highlights={plan.highlights} expanded={expanded} />
+                {hasMoreFeatures && !plan.hideSeeAllFeatures && (
+                  <div className="features-bottom">
+                    <button
+                      type="button"
+                      className="more-details p-content"
+                      style={{
+                        background: "none",
+                        border: 0,
+                        padding: 0,
+                      }}
+                      aria-expanded={expanded}
+                      onClick={() => setExpanded((prev) => !prev)}
+                    >
+                      {expanded ? "Show Less" : "See All Features"}
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           </div>
         </div>
-      </div>
-      <div>
-        <ul className="plans-apps-list">
-          <li className="p-content mb-0 weight-SemiBold w-100">
-            Popular apps and services included:
-          </li>
-          {plan.apps.map((app) => (
-            <li key={app.key}>
-              <Image src={app.src} alt={app.label} width={1000} height={1000} />
-            </li>
-          ))}
-        </ul>
-        <div className="plans-details-text plans-details-text-bottom">
-          <button
-            type="button"
-            className="buy-now"
-            data-bs-toggle="modal"
-            data-bs-target="#exampleModal"
-          >
-            Inquiry Now
-          </button>
+        <div>
+          {plan.apps.length > 0 && (
+            <ul className="plans-apps-list">
+              <li className="p-content mb-0 weight-SemiBold w-100">
+                Popular apps and services included:
+              </li>
+              {plan.apps.map((app) => (
+                <li key={app.key}>
+                  <Image
+                    src={app.src}
+                    alt={app.label}
+                    width={1000}
+                    height={1000}
+                    unoptimized={app.remote}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="plans-details-text plans-details-text-bottom">
+            {plan.showContactSales ? (
+              <button
+                type="button"
+                className="buy-now"
+                data-bs-toggle="modal"
+                data-bs-target="#exampleModal"
+              >
+                Buy Now
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="buy-now"
+                disabled={isBuying}
+                onClick={handleBuyNow}
+              >
+                {isBuying ? "Loading..." : "Buy Now"}
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>
-  </div>
-);
+  );
+};
 
 const PlanGrid = ({ entry }) => {
   if (!entry || entry.status === "loading") {
@@ -329,8 +395,7 @@ const MicrosoftPlan = () => {
     }
   }, [microsoftProvider, providerVarients]);
 
-  const providerId =
-    variantsData?.data?.provider?.id ?? microsoftProvider?.id;
+  const providerId = variantsData?.data?.provider?.id ?? microsoftProvider?.id;
   const hasVariant = microsoftProvider?.has_variant === "yes";
 
   const variants = useMemo(
@@ -423,18 +488,6 @@ const MicrosoftPlan = () => {
         });
     });
   }, [leafIds, fetchPlans, providerId, hasVariant]);
-
-  const includedApps = useMemo(() => {
-    const seen = new Map();
-    Object.values(plansByVariant)
-      .flatMap((entry) => entry.plans)
-      .forEach((plan) =>
-        plan.apps.forEach((app) => {
-          if (!seen.has(app.key)) seen.set(app.key, app);
-        }),
-      );
-    return Array.from(seen.values());
-  }, [plansByVariant]);
 
   const renderVariantPane = (variant) => {
     if (!variant.children.length) {
@@ -534,29 +587,27 @@ const MicrosoftPlan = () => {
           </div>
         </div>
 
-        {includedApps.length > 0 && (
-          <div className="row justify-content-center mt-20 mb-50">
-            <div className="col-xl-12 col-lg-12 col-md-12 col-12">
-              <div
-                className="workspace-include aos-init aos-animate"
-                data-aos="fade-up"
-                data-aos-easing="linear"
-                data-aos-duration="1600"
-              >
-                {includedApps.map((app) => (
-                  <div className="workspace-include-list" key={app.key}>
-                    <Image
-                      src={app.src}
-                      alt={app.label}
-                      width={1000}
-                      height={1000}
-                    />
-                  </div>
-                ))}
-              </div>
+        <div className="row justify-content-center mt-20 mb-50">
+          <div className="col-xl-12 col-lg-12 col-md-12 col-12">
+            <div
+              className="workspace-include aos-init aos-animate"
+              data-aos="fade-up"
+              data-aos-easing="linear"
+              data-aos-duration="1600"
+            >
+              {ALL_APPS.map((app) => (
+                <div className="workspace-include-list" key={app.key}>
+                  <Image
+                    src={app.src}
+                    alt={app.label}
+                    width={1000}
+                    height={1000}
+                  />
+                </div>
+              ))}
             </div>
           </div>
-        )}
+        </div>
 
         <div className="row justify-content-center">
           <div

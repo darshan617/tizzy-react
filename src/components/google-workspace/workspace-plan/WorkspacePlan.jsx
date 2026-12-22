@@ -244,7 +244,7 @@ const WorkspacePlan = () => {
                         data-bs-toggle="modal"
                         data-bs-target="#exampleModal"
                       >
-                        Inquiry Now
+                        Buy Now
                       </button>
                     ) : (
                       <button

@@ -293,7 +293,7 @@ const Navbar = () => {
                 <Link href="/tizzy-mail" onClick={handleLinkClick}>
                   Tizzy Mail
                 </Link>
-                <Link href="/cloud-microsoft-365" onClick={handleLinkClick}>
+                <Link href="/microsoft-365" onClick={handleLinkClick}>
                   Microsoft 365
                 </Link>
                 <Link href="/google-workspace" onClick={handleLinkClick}>
@@ -371,7 +371,7 @@ const Navbar = () => {
                   data-aos-duration="1200"
                 >
                   <Link
-                    href="/cloud-microsoft-365"
+                    href="/microsoft-365"
                     onClick={handleLinkClick}
                     className={styles.workspaceA}
                   >
