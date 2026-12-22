@@ -7,6 +7,7 @@ import { useRouter } from "next/router";
 import { useDispatch } from "react-redux";
 import { FaRegUser } from "react-icons/fa";
 import { BsBoxSeam } from "react-icons/bs";
+import { FiDownload } from "react-icons/fi";
 import { IoPowerOutline } from "react-icons/io5";
 import { useLogoutMutation } from "@/redux/apis/loginApi";
 import { useGetMyOrdersQuery } from "@/redux/apis/myOrdersApi";
@@ -188,6 +189,7 @@ const MyOrders = () => {
         {orders.map((order) => {
           const statusKey = String(order.status || "").toLowerCase();
           const statusClass = styles[STATUS_CLASS[statusKey]] || "";
+          const isCompleted = statusKey === "completed";
           const hasDiscount = Number(order.discount_amount) > 0;
 
           return (
@@ -199,9 +201,23 @@ const MyOrders = () => {
                     Ordered on {formatDateTime(order.ordered_at)}
                   </p>
                 </div>
-                <span className={`${styles.statusBadge} ${statusClass}`}>
-                  {toTitleCase(order.status) || "—"}
-                </span>
+                <div className={styles.headerActions}>
+                  {isCompleted && order.invoice_url && (
+                    <a
+                      href={order.invoice_url}
+                      className={styles.invoiceBtn}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      download
+                    >
+                      <FiDownload size={15} />
+                      <span>Download Invoice</span>
+                    </a>
+                  )}
+                  <span className={`${styles.statusBadge} ${statusClass}`}>
+                    {toTitleCase(order.status) || "—"}
+                  </span>
+                </div>
               </header>
 
               <div className={styles.orderBody}>
