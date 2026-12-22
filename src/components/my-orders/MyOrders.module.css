@@ -56,6 +56,36 @@
   min-width: 0;
 }
 
+.headerActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.invoiceBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--color-1e58b4);
+  background: transparent;
+  color: var(--color-1e58b4);
+  font-size: 13px;
+  font-weight: var(--font-weight-Medium);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.invoiceBtn:hover {
+  background: var(--color-1e58b4);
+  color: var(--color-ffffff);
+}
+
 .orderNo {
   margin: 0;
   font-size: var(--font-size-17);
