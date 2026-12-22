@@ -62,7 +62,7 @@ const Footer = () => {
               <h6>Solutions</h6>
               <Link href={"/tizzy-mail"}>Tizzy Mail</Link>
               <Link href={"/google-workspace"}>Google Workspace</Link>
-              <Link href={"/cloud-microsoft-365"}>Microsoft 365</Link>
+              <Link href={"/microsoft-365"}>Microsoft 365</Link>
             </div>
             <div>
               <h6>Support</h6>
