@@ -117,10 +117,7 @@ const Sidebar = ({
               </Link>
             </li>
             <li>
-              <Link
-                href={"/cloud-microsoft-365"}
-                className={styles.sidebarMenuLinks}
-              >
+              <Link href={"/microsoft-365"} className={styles.sidebarMenuLinks}>
                 Microsoft 365
               </Link>
             </li>

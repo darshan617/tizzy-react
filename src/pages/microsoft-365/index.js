@@ -1,7 +1,7 @@
 import Faq from "@/components/home/faq/Faq";
 import Testimonial from "@/components/home/testimonials/Testimonial ";
 import Layout from "@/components/Layout/Layout";
-import MicroSoft365 from "@/components/microsoft-365/microsoft-banner/MicroSoft365";
+import CommonBanner from "@/components/microsoft-365/microsoft-banner/CommonBanner";
 import MicrosoftPlan from "@/components/microsoft-365/microsoft-plan/MicrosoftPlan";
 import WhyChooseMicrosoft from "@/components/microsoft-365/why-choose-microsoft/WhyChooseMicrosoft";
 import React from "react";
@@ -101,7 +101,7 @@ const CloudMicrosoft = () => {
       <title>Cloud Microsoft 365</title>
     </Head>
       <Layout>
-        <MicroSoft365
+        <CommonBanner
           title="Microsoft 365 for Modern Workplaces"
           description="Work smarter, collaborate faster, and stay secure with Microsoft 365tools."
           image={microsoftBanner}

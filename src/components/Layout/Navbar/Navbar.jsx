@@ -19,6 +19,8 @@ import Cookies from "js-cookie";
 import { useRouter } from "next/router";
 import { usePathname } from "next/navigation";
 import { useLogoutMutation } from "@/redux/apis/loginApi";
+import { useSelector } from "react-redux";
+import { selectUserData } from "@/redux/slices/userSlice";
 
 const MANAGED_SERVICE_OPTIONS = [
   { label: "Migration", link: "/migration" },
@@ -54,15 +56,20 @@ const Navbar = () => {
   const router = useRouter();
   const pathname = usePathname();
   const [logout, { isLoading: isLoggingOut }] = useLogoutMutation();
+  const reduxUserData = useSelector(selectUserData);
 
   useEffect(() => {
     try {
       const cookie = Cookies.get("userData");
       const parsed = cookie ? JSON.parse(cookie) : null;
+      const source =
+        reduxUserData && Object.keys(reduxUserData).length > 0
+          ? reduxUserData
+          : parsed;
 
-      if (parsed && Object.keys(parsed).length > 0) {
+      if (source && Object.keys(source).length > 0) {
         setIsUserLoginIn(true);
-        setUserData(parsed);
+        setUserData(source);
       } else {
         setIsUserLoginIn(false);
         setUserData(null);
@@ -71,7 +78,7 @@ const Navbar = () => {
       setIsUserLoginIn(false);
       setUserData(null);
     }
-  }, [pathname]);
+  }, [pathname, reduxUserData]);
 
   useEffect(() => {
     setLoading(false);
@@ -211,7 +218,7 @@ const Navbar = () => {
 
                         <div className={styles.profileMenuBody}>
                           <Link
-                            href="/dashboard"
+                            href="/my-profile"
                             className={styles.profileMenuItem}
                             onClick={(event) => {
                               setIsProfileDropdownOpen(false);
@@ -258,7 +265,7 @@ const Navbar = () => {
                     <Link href="/auth/login" onClick={handleLinkClick}>
                       Log In
                     </Link>
-                    <span> / </span>
+                    <span className="text-white px-1"> / </span>
                     <Link href="/auth/signup" onClick={handleLinkClick}>
                       Sign Up
                     </Link>
@@ -286,7 +293,7 @@ const Navbar = () => {
                 <Link href="/tizzy-mail" onClick={handleLinkClick}>
                   Tizzy Mail
                 </Link>
-                <Link href="/cloud-microsoft-365" onClick={handleLinkClick}>
+                <Link href="/microsoft-365" onClick={handleLinkClick}>
                   Microsoft 365
                 </Link>
                 <Link href="/google-workspace" onClick={handleLinkClick}>
@@ -364,7 +371,7 @@ const Navbar = () => {
                   data-aos-duration="1200"
                 >
                   <Link
-                    href="/cloud-microsoft-365"
+                    href="/microsoft-365"
                     onClick={handleLinkClick}
                     className={styles.workspaceA}
                   >
