@@ -111,8 +111,8 @@ const VerifyOtp = () => {
 
         showToast(res?.message || "Email verified successfully.", "success");
 
-        // Redirect to home and reload the application
-        window.location.replace("/");
+        const returnToCart = router.query.returnTo === "cart";
+        window.location.replace(returnToCart ? "/my-cart" : "/");
       } else {
         showToast(res?.message || "OTP verification failed.", "error");
       }

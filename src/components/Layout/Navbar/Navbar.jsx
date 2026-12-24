@@ -135,6 +135,9 @@ const Navbar = () => {
     } finally {
       // Clear the client session even if the API call fails
       Cookies.remove("userData");
+      Cookies.remove("cartSessionId");
+      Cookies.remove("token");
+      Cookies.remove("token_type");
       setIsUserLoginIn(false);
       setUserData(null);
       setIsProfileDropdownOpen(false);
@@ -302,7 +305,7 @@ const Navbar = () => {
                 <Link href="/migration" onClick={handleLinkClick}>
                   Migration
                 </Link>
-                <CustomDropdown
+                {/* <CustomDropdown
                   isDropdownOpen={isDropdownOpen}
                   mainText="Managed Services"
                   actionOn="hover"
@@ -311,7 +314,7 @@ const Navbar = () => {
                   onClick={() => setIsDropdownOpen("managed-service")}
                   setterKeyword="managed-service"
                   options={MANAGED_SERVICE_OPTIONS}
-                />
+                /> */}
 
                 <Link
                   href="/my-cart"

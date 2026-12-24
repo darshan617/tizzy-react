@@ -1,4 +1,4 @@
-import { apiSlice } from "../apiSlice";
+import { apiSlice, setCartSessionId } from "../apiSlice";
 
 const buyNowApi = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
@@ -8,6 +8,10 @@ const buyNowApi = apiSlice.injectEndpoints({
         method: "POST",
         body,
       }),
+      transformResponse: (response) => {
+        setCartSessionId(response?.data?.session_id);
+        return response;
+      },
       invalidatesTags: ["buyNow", "cart"],
     }),
   }),

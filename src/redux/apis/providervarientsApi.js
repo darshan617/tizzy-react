@@ -4,7 +4,7 @@ const providerVarientsApi = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
     providerVarients: builder.mutation({
       query: ({ body }) => ({
-        url: "https://stagingsuperadmin.tizzygroup.com/api/v1/partner/providers-variants",
+        url: "https://stagingsuperadmin.tizzygroup.com/api/v1/b2c/providers-variants",
         method: "POST",
         body,
       }),

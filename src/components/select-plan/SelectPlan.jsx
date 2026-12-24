@@ -11,12 +11,15 @@ import {
 } from "@/redux/apis/cartUpdateApi";
 import { useToast } from "@/custom-hooks/toast/ToastProvider";
 import styles from "@/components/select-plan/SelectPlan.module.css";
+import Cookies from "js-cookie";
 
 const asList = (value) => (Array.isArray(value) ? value : []);
 
 const formatMoney = (value, symbol = "₹") => {
-  if (value === null || value === undefined || value === "") return `${symbol}0.00`;
-  if (typeof value === "string" && value.trim().startsWith(symbol)) return value;
+  if (value === null || value === undefined || value === "")
+    return `${symbol}0.00`;
+  if (typeof value === "string" && value.trim().startsWith(symbol))
+    return value;
   const num = Number(value);
   if (Number.isNaN(num)) return String(value);
   return `${symbol}${num.toLocaleString("en-IN", {
@@ -42,7 +45,11 @@ const durationLabel = (item) =>
     : "");
 
 const durationValue = (item) =>
-  item?.value ?? item?.id ?? item?.months ?? item?.duration ?? durationLabel(item);
+  item?.value ??
+  item?.id ??
+  item?.months ??
+  item?.duration ??
+  durationLabel(item);
 
 const normalizeCartItem = (item) => {
   if (!item || typeof item !== "object") return null;
@@ -236,12 +243,19 @@ const SelectPlan = () => {
   };
 
   const handleCheckout = () => {
-    router.push({
-      pathname: "/my-cart/checkout",
-      query: summaryDuration
-        ? { duration: String(summaryDuration) }
-        : undefined,
-    });
+    if (Cookies.get("token")) {
+      router.push({
+        pathname: "/my-cart/checkout",
+        query: summaryDuration
+          ? { duration: String(summaryDuration) }
+          : undefined,
+      });
+    } else {
+      router.push({
+        pathname: "/auth/login",
+        query: { returnTo: "cart" },
+      });
+    }
   };
 
   if (isLoading || (!cartResponse && !isError)) {
@@ -408,7 +422,9 @@ const SelectPlan = () => {
                   </span>
                 </div>
                 <div className={styles.summaryItem}>
-                  <span className={styles.itemDescription}>Taxes (GST 18%)</span>
+                  <span className={styles.itemDescription}>
+                    Taxes (GST 18%)
+                  </span>
                   <span className={styles.itemPriceValue}>
                     {taxAmount != null
                       ? formatMoney(taxAmount, currencySymbol)
