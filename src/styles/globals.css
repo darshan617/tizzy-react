@@ -1747,6 +1747,7 @@ p {
 .workspace-include .workspace-include-list img {
   width: 50px;
   height: 50px;
+  object-fit: contain;
 }
 
 .qty-wrapper-bg {
@@ -3468,6 +3469,7 @@ p {
   .workspace-include .workspace-include-list img {
     width: 40px;
     height: 40px;
+    object-fit: contain;
   }
 
   .plans-details-text {
@@ -3821,6 +3823,7 @@ p {
   .workspace-include .workspace-include-list img {
     width: 25px;
     height: 25px;
+    object-fit: contain;
   }
 
   .qty-input {
@@ -4518,6 +4521,7 @@ p {
   .workspace-include .workspace-include-list img {
     width: 20px;
     height: 20px;
+    object-fit: contain;
   }
 
   .main-nav li {

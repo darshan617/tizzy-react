@@ -59,7 +59,11 @@ const SignInForm = () => {
 
         showToast(res.message || "OTP sent successfully.", "success");
 
-        router.push("/auth/otp-verfication");
+        router.push(
+          router.query.returnTo === "cart"
+            ? "/auth/otp-verfication?returnTo=cart"
+            : "/auth/otp-verfication",
+        );
       } else {
         showToast(res?.message || "Login failed.", "error");
       }
