@@ -21,7 +21,7 @@ export const apiSlice = createApi({
         headers.set("Authorization", `${tokenType} ${token}`);
       } else {
         const sessionId = getCartSessionId();
-        if (sessionId) headers.set("session_id", sessionId);
+        if (sessionId) headers.set("session-id", sessionId);
       }
 
       return headers;

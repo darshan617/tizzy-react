@@ -251,7 +251,10 @@ const SelectPlan = () => {
           : undefined,
       });
     } else {
-      router.push("/auth/login");
+      router.push({
+        pathname: "/auth/login",
+        query: { returnTo: "cart" },
+      });
     }
   };
 
