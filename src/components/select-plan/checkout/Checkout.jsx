@@ -39,9 +39,21 @@ const initialState = {
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MOBILE_REGEX = /^[6-9]\d{9}$/;
 
-const DOMAIN_REGEX = /^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/;
 const RAZORPAY_SCRIPT_URL = "https://checkout.razorpay.com/v1/checkout.js";
+const PROVIDER_TWO_DOMAIN_SUFFIX = ".onmicrosoft.com";
+const CHECKOUT_PLAN_STORAGE_KEY = "tizzy-checkout-plan";
+const DOMAIN_REGEX = /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/i;
+const SIMPLE_DOMAIN_REGEX = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i;
 
+const isDomainValid = (domain, providerId) => {
+  const normalizedDomain = domain.trim().toLowerCase();
+
+  if (Number(providerId) === 2) {
+    return SIMPLE_DOMAIN_REGEX.test(normalizedDomain);
+  }
+
+  return DOMAIN_REGEX.test(normalizedDomain);
+};
 let razorpayScriptPromise;
 
 const ensureRazorpayLoaded = () => {
@@ -119,17 +131,18 @@ const Checkout = () => {
   const cart = checkoutData?.cart || null;
   const orderSummary = checkoutData?.order_summary || null;
   const checkoutUser = checkoutData?.user || null;
+  const isProviderTwo = Number(cart?.provider_id) === 2;
 
   const [userDetails, setUserDetails] = useState(initialState);
   const [errors, setErrors] = useState({});
   const [domainInput, setDomainInput] = useState("");
   const [domainCheck, setDomainCheck] = useState(null);
-  const [selectedDomain, setSelectedDomain] = useState("");
+  const [selectedDomains, setSelectedDomains] = useState([]);
   const [showCompanyDetails, setShowCompanyDetails] = useState(false);
   const [isValidGstIn, setIsValidGstIn] = useState(false);
   const [promoCode, setPromoCode] = useState("");
   const [appliedCouponCode, setAppliedCouponCode] = useState("");
-  const [hasPrefill, setHasPrefill] = useState(false);
+  const [prefilledPlanKey, setPrefilledPlanKey] = useState(null);
   const updateTimeoutRef = useRef(null);
 
   useEffect(() => {
@@ -140,18 +153,22 @@ const Checkout = () => {
 
   useEffect(() => {
     const domain = domainInput.trim().toLowerCase();
-    if (!DOMAIN_REGEX.test(domain)) return;
+
+    if (!domain || isProviderTwo || !DOMAIN_REGEX.test(domain)) return;
 
     let isCurrent = true;
+
     const timeoutId = setTimeout(async () => {
       try {
         const response = await checkDomainRequest({
           domain_name: domain,
           plan_id: cart?.plan_id,
         }).unwrap();
+
         if (!isCurrent) return;
 
         const result = response?.data || response;
+
         setDomainCheck({
           domain,
           status:
@@ -165,6 +182,7 @@ const Checkout = () => {
         });
       } catch (error) {
         if (!isCurrent) return;
+
         setDomainCheck({
           domain,
           status: "error",
@@ -178,45 +196,88 @@ const Checkout = () => {
       isCurrent = false;
       clearTimeout(timeoutId);
     };
-  }, [domainInput, checkDomainRequest, cart?.plan_id]);
+  }, [
+    domainInput,
+    checkDomainRequest,
+    cart?.plan_id,
+    cart?.provider_id,
+    isProviderTwo,
+  ]);
 
-  useEffect(() => {
-    if (!checkoutData || hasPrefill) return;
+  const currentPlanKey =
+    cart?.plan_id == null ? null : `${cart?.provider_id || ""}:${cart.plan_id}`;
+  if (
+    checkoutData &&
+    currentPlanKey &&
+    prefilledPlanKey !== currentPlanKey
+  ) {
+    const storedPlanKey =
+      typeof window !== "undefined"
+        ? window.sessionStorage.getItem(CHECKOUT_PLAN_STORAGE_KEY)
+        : null;
+    const planChanged = Boolean(
+      storedPlanKey && storedPlanKey !== currentPlanKey,
+    );
 
-    if (cart?.domain_name) {
-      setSelectedDomain(cart.domain_name);
-    }
-
-    const cartDiscount = Number(cart?.discount_amount) || 0;
-    if (cart?.promo_code && cartDiscount > 0) {
-      const code = String(cart.promo_code).trim().toUpperCase();
-      setPromoCode(code);
-      setAppliedCouponCode(code);
-    }
-
-    if (checkoutUser) {
-      const hasCompany = Boolean(
-        checkoutUser.add_company && checkoutUser.gstin,
-      );
-
-      setUserDetails((prev) => ({
-        ...prev,
-        full_name: checkoutUser.full_name || "",
-        email: checkoutUser.email || "",
-        mobile: checkoutUser.phone_number || "",
-        gstin: checkoutUser.gstin || "",
-        company_name: checkoutUser.company_name || "",
-        company_address: checkoutUser.company_address || "",
-      }));
-
-      if (hasCompany) {
-        setShowCompanyDetails(true);
-        setIsValidGstIn(true);
+    if (planChanged) {
+      setSelectedDomains([]);
+      setDomainInput("");
+      setDomainCheck(null);
+    } else {
+      const savedDomains = cart?.domain_names ?? cart?.domain_name;
+      if (savedDomains) {
+        setSelectedDomains(
+          (Array.isArray(savedDomains) ? savedDomains : [savedDomains])
+            .filter(Boolean)
+            .map((domain) =>
+              isProviderTwo
+                ? String(domain)
+                    .replace(/\.onmicrosoft\.com$/i, "")
+                    .toLowerCase()
+                : domain,
+            ),
+        );
       }
     }
 
-    setHasPrefill(true);
-  }, [checkoutData, cart, checkoutUser, hasPrefill]);
+    if (!prefilledPlanKey) {
+      const cartDiscount = Number(cart?.discount_amount) || 0;
+      if (cart?.promo_code && cartDiscount > 0) {
+        const code = String(cart.promo_code).trim().toUpperCase();
+        setPromoCode(code);
+        setAppliedCouponCode(code);
+      }
+
+      if (checkoutUser) {
+        const hasCompany = Boolean(
+          checkoutUser.add_company && checkoutUser.gstin,
+        );
+
+        setUserDetails((prev) => ({
+          ...prev,
+          full_name: checkoutUser.full_name || "",
+          email: checkoutUser.email || "",
+          mobile: checkoutUser.phone_number || "",
+          gstin: checkoutUser.gstin || "",
+          company_name: checkoutUser.company_name || "",
+          company_address: checkoutUser.company_address || "",
+        }));
+
+        if (hasCompany) {
+          setShowCompanyDetails(true);
+          setIsValidGstIn(true);
+        }
+      }
+    }
+
+    setPrefilledPlanKey(currentPlanKey);
+  }
+
+  useEffect(() => {
+    if (currentPlanKey) {
+      window.sessionStorage.setItem(CHECKOUT_PLAN_STORAGE_KEY, currentPlanKey);
+    }
+  }, [currentPlanKey]);
 
   const planId = cart?.plan_id;
   const planName = orderSummary?.item_name || cart?.plan_name || "Plan";
@@ -247,8 +308,13 @@ const Checkout = () => {
     "30 days money back guarantee";
   const hasCoupon = Boolean(appliedCouponCode);
 
-  const buildUpdatePayload = (details, domain) => ({
-    domain_name: domain,
+  const getDomainPayload = (domains) =>
+    isProviderTwo
+      ? domains.map((domain) => `${domain}${PROVIDER_TWO_DOMAIN_SUFFIX}`)
+      : domains[0];
+
+  const buildUpdatePayload = (details, domains) => ({
+    domain_name: getDomainPayload(domains),
     name: details.full_name.trim(),
     email: details.email.trim(),
     phone: normalizeMobile(details.mobile),
@@ -256,7 +322,7 @@ const Checkout = () => {
   });
 
   const scheduleCheckoutUpdate = (details, domain) => {
-    if (!domain) return;
+    if (!domain.length) return;
 
     if (updateTimeoutRef.current) clearTimeout(updateTimeoutRef.current);
 
@@ -287,7 +353,7 @@ const Checkout = () => {
       setIsValidGstIn(false);
     }
 
-    scheduleCheckoutUpdate(nextDetails, selectedDomain);
+    scheduleCheckoutUpdate(nextDetails, selectedDomains);
   };
 
   const handleAddDomain = async (e) => {
@@ -296,8 +362,23 @@ const Checkout = () => {
 
     const domain = domainInput.trim().toLowerCase();
 
-    if (!DOMAIN_REGEX.test(domain)) {
-      showToast("Enter a full domain, e.g. example.com.", "error");
+    if (!isDomainValid(domain, cart?.provider_id)) {
+      showToast(
+        isProviderTwo
+          ? "Enter a domain name without dots or .com."
+          : "Enter a valid domain, e.g. example.com.",
+        "error",
+      );
+      return;
+    }
+
+    if (selectedDomains.includes(domain)) {
+      showToast("This domain has already been added.", "error");
+      return;
+    }
+
+    if (isProviderTwo && selectedDomains.length >= 3) {
+      showToast("You can add up to 3 domains for this provider.", "error");
       return;
     }
 
@@ -309,8 +390,11 @@ const Checkout = () => {
     if (updateTimeoutRef.current) clearTimeout(updateTimeoutRef.current);
 
     try {
+      const nextDomains = isProviderTwo
+        ? [...selectedDomains, domain]
+        : [domain];
       const res = await updateCheckoutDetails(
-        buildUpdatePayload(userDetails, domain),
+        buildUpdatePayload(userDetails, nextDomains),
       ).unwrap();
 
       if (res?.success === false) {
@@ -318,7 +402,7 @@ const Checkout = () => {
         return;
       }
 
-      setSelectedDomain(domain);
+      setSelectedDomains(nextDomains);
       setDomainInput("");
       showToast(res?.message || "Domain added.", "success");
     } catch (error) {
@@ -326,24 +410,42 @@ const Checkout = () => {
     }
   };
 
-  const handleRemoveDomain = () => setSelectedDomain("");
+  const handleRemoveDomain = (domain) =>
+    setSelectedDomains((prev) => prev.filter((item) => item !== domain));
 
   const handleDomainInputChange = (e) => {
     const value = e.target.value;
     const domain = value.trim().toLowerCase();
 
     setDomainInput(value);
+
     if (!domain) {
       setDomainCheck(null);
-    } else if (!DOMAIN_REGEX.test(domain)) {
+      return;
+    }
+
+    if (isProviderTwo) {
+      const valid = isDomainValid(domain, cart?.provider_id);
+      setDomainCheck({
+        domain,
+        status: valid ? "available" : "invalid",
+        message: valid
+          ? "Domain name is valid."
+          : "Enter a domain name without dots or .com.",
+      });
+      return;
+    }
+
+    if (!DOMAIN_REGEX.test(domain)) {
       setDomainCheck({
         domain,
         status: "invalid",
         message: "Enter a full domain, e.g. example.com.",
       });
-    } else {
-      setDomainCheck({ domain, status: "checking" });
+      return;
     }
+
+    setDomainCheck({ domain, status: "checking" });
   };
 
   const handleApplyCoupon = async () => {
@@ -486,7 +588,7 @@ const Checkout = () => {
       showToast("Plan not found.", "error");
       return;
     }
-    if (!selectedDomain) {
+    if (!selectedDomains.length) {
       showToast("Please add a domain first.", "error");
       return;
     }
@@ -498,7 +600,7 @@ const Checkout = () => {
     try {
       const res = await checkout({
         plan_id: planId,
-        domain_name: selectedDomain,
+        domain_name: getDomainPayload(selectedDomains),
         quantity,
         duration: String(durationRaw || durationLabel),
         full_name: userDetails.full_name.trim(),
@@ -587,9 +689,9 @@ const Checkout = () => {
     }
   };
 
-  const lockedClass = selectedDomain ? "" : "disabled-section";
+  const lockedClass = selectedDomains.length ? "" : "disabled-section";
   const gstinReady = !showCompanyDetails || isValidGstIn;
-  const canCheckout = Boolean(selectedDomain) && gstinReady;
+  const canCheckout = Boolean(selectedDomains.length) && gstinReady;
 
   const readOnlyStyle = { backgroundColor: "#f8f9fa", cursor: "not-allowed" };
 
@@ -678,20 +780,25 @@ const Checkout = () => {
               </h3>
 
               <div className={styles.domainSection}>
-                {selectedDomain ? (
+                {selectedDomains.length > 0 && (
                   <div id="selected-domain-container">
-                    <div className="selected-domain-bar">
-                      <span className="selected-domain-name">
-                        {selectedDomain}
-                      </span>
-                      <i
-                        className="fa fa-trash-o delete-domain-btn"
-                        title="Delete Domain"
-                        onClick={handleRemoveDomain}
-                      />
-                    </div>
+                    {selectedDomains.map((domain) => (
+                      <div key={domain} className="selected-domain-bar">
+                        <span className="selected-domain-name">
+                          {domain}
+                          {isProviderTwo && PROVIDER_TWO_DOMAIN_SUFFIX}
+                        </span>
+                        <i
+                          className="fa fa-trash-o delete-domain-btn"
+                          title="Delete Domain"
+                          onClick={() => handleRemoveDomain(domain)}
+                        />
+                      </div>
+                    ))}
                   </div>
-                ) : (
+                )}
+                {(!selectedDomains.length ||
+                  (isProviderTwo && selectedDomains.length < 3)) && (
                   <div id="domain-input-container">
                     <form
                       id="domain-form"
@@ -706,13 +813,29 @@ const Checkout = () => {
                           type="text"
                           name="domain_name"
                           id="domain_name"
-                          placeholder="Enter Domain Name (e.g. example.com)"
+                          placeholder={
+                            isProviderTwo
+                              ? "Enter domain name"
+                              : "Enter Domain Name (e.g. example.com)"
+                          }
                           autoComplete="off"
                           className="form-control"
                           value={domainInput}
                           onChange={handleDomainInputChange}
-                          style={{ height: "55px", borderRadius: "10px" }}
+                          style={{
+                            height: "55px",
+                            borderRadius: "10px",
+                            minWidth: 0,
+                          }}
                         />
+                        {isProviderTwo && (
+                          <span
+                            className="text-muted pe-3"
+                            style={{ whiteSpace: "nowrap", flexShrink: 0 }}
+                          >
+                            {PROVIDER_TWO_DOMAIN_SUFFIX}
+                          </span>
+                        )}
                       </div>
                       <button
                         type="submit"
@@ -920,18 +1043,20 @@ const Checkout = () => {
               <h3 className={selectPlanStyles.summaryTitle}>Order Summary</h3>
 
               <div className={selectPlanStyles.planControls}>
-                {selectedDomain && (
+                {selectedDomains.map((domain) => (
                   <div
+                    key={domain}
                     className={`${selectPlanStyles.summaryItem} d-flex justify-content-between align-items-center`}
                   >
                     <span className="text-muted" style={{ fontSize: "0.9rem" }}>
-                      {selectedDomain}
+                      {domain}
+                      {isProviderTwo && PROVIDER_TWO_DOMAIN_SUFFIX}
                     </span>
                     <span style={{ cursor: "pointer" }}>
-                      <RxCross2 onClick={handleRemoveDomain} />
+                      <RxCross2 onClick={() => handleRemoveDomain(domain)} />
                     </span>
                   </div>
-                )}
+                ))}
 
                 <div className={selectPlanStyles.summaryItemHeader}>
                   <span className={selectPlanStyles.itemName}>{planName}</span>
