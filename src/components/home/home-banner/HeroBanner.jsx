@@ -11,7 +11,7 @@ const HeroBanner = () => {
           {/* Left Content */}
           <div className="col-lg-6 col-md-6 col-12">
             <div className={styles.bannerText}>
-              <h1 className="title">Tizzy® Cloud Email Plans</h1>
+              <h1 className="title">Tizzy® Cloud Email Planssssssss</h1>
 
               <h2 className="title">
                 <span

@@ -206,11 +206,7 @@ const Checkout = () => {
 
   const currentPlanKey =
     cart?.plan_id == null ? null : `${cart?.provider_id || ""}:${cart.plan_id}`;
-  if (
-    checkoutData &&
-    currentPlanKey &&
-    prefilledPlanKey !== currentPlanKey
-  ) {
+  if (checkoutData && currentPlanKey && prefilledPlanKey !== currentPlanKey) {
     const storedPlanKey =
       typeof window !== "undefined"
         ? window.sessionStorage.getItem(CHECKOUT_PLAN_STORAGE_KEY)
