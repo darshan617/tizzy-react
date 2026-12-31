@@ -79,8 +79,6 @@ const SignupForm = () => {
     return null;
   };
 
-  // Register button is enabled only when required fields are valid
-  // and the Terms checkbox is ticked. GSTIN stays optional.
   const isFormValid =
     userDetails.name.trim().length > 0 &&
     EMAIL_REGEX.test(userDetails.email.trim()) &&
@@ -102,8 +100,6 @@ const SignupForm = () => {
       const res = await register({ body: userDetails }).unwrap();
 
       if (res?.success) {
-        // THIS is what the OTP page needs: without it, email/mobile are empty
-        // there and OTP verification can never work.
         const signupData = {
           name: userDetails.name,
           email: userDetails.email,
@@ -135,7 +131,6 @@ const SignupForm = () => {
         "error",
       );
     }
-    // Form is intentionally NOT cleared here, so the user keeps their input on error.
   };
 
   const handleSearchGstin = async () => {
@@ -349,7 +344,7 @@ const SignupForm = () => {
                         >
                           I Agree to the{" "}
                           <a
-                            href="#"
+                            href="/terms-condition"
                             className="text-decoration-none fw-medium"
                             style={{ color: "#1665b6" }}
                           >
