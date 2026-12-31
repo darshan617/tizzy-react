@@ -237,9 +237,9 @@ const SignInForm = () => {
                   data-aos-easing="linear"
                   data-aos-duration="800"
                 >
-                  <h3>Access your account securely</h3>
+                  <h3 className="text-start">Access your account securely</h3>
 
-                  <ul>
+                  <ul className="w-100">
                     <li>
                       <BsCheckCircleFill
                         size={18}

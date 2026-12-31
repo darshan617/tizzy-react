@@ -162,7 +162,7 @@ const TizzyFeature = () => {
                 <>
                   <li className={`nav-item `} key={i}>
                     <button
-                      className={`nav-link d-flex justify-content-between align-items-start ${
+                      className={`nav-link d-flex justify-content-between align-items-start text-start ${
                         currentTab === i ? "active" : ""
                       }`}
                       type="button"

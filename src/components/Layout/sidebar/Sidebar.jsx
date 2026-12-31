@@ -8,6 +8,9 @@ import CustomDropdown from "@/components/custom-dropdown/CustomDropdown";
 import ArrowButton from "@/components/arrow-button/ArrowButton";
 import Cookies from "js-cookie";
 import { useRouter } from "next/router";
+import { setUserData } from "@/redux/slices/userSlice";
+import { useLogoutMutation } from "@/redux/apis/loginApi";
+import { BiPowerOff } from "react-icons/bi";
 
 const Sidebar = ({
   isSidebarOpen,
@@ -18,9 +21,26 @@ const Sidebar = ({
   isUserLoginIn,
 }) => {
   const router = useRouter();
-  const logout = () => {
-    Cookies.remove("userData");
-    router?.reload();
+  const [logout, { isLoading: isLoggingOut }] = useLogoutMutation();
+  const handleLogout = async () => {
+    if (isLoggingOut) return;
+
+    try {
+      await logout().unwrap();
+    } catch (error) {
+      console.error("Logout request failed:", error);
+    } finally {
+      // Clear the client session even if the API call fails
+      Cookies.remove("userData");
+      Cookies.remove("cartSessionId");
+      Cookies.remove("token");
+      Cookies.remove("token_type");
+
+      setUserData(null);
+
+      setIsSidebarOpen(false);
+      router.push("/auth/login");
+    }
   };
   const dropdownOptions = {
     manageService: [
@@ -50,17 +70,17 @@ const Sidebar = ({
     userDetails: [
       {
         label: "Profile",
-        link: "#",
+        link: "/my-profile",
       },
       {
-        label: "Active Service List",
-        link: "#",
+        label: "My Orders",
+        link: "/my-orders",
       },
-      {
-        label: "Logout",
-        link: "#",
-        onClick: logout,
-      },
+      // {
+      //   label: "Logout",
+      //   link: "#",
+      //   onClick: handleLogout,
+      // },
     ],
   };
 
@@ -134,7 +154,7 @@ const Sidebar = ({
                 Migration
               </Link>
             </li>
-            <li>
+            {/* <li>
               <CustomDropdown
                 isDropdownOpen={isDropdownOpen}
                 mainText={"Managed Services"}
@@ -148,8 +168,8 @@ const Sidebar = ({
                 linkStyles={commonDropdownStyles.link}
                 ddStyles={commonDropdownStyles.dropdown}
               />
-            </li>
-            <li>
+            </li> */}
+            {/* <li>
               <CustomDropdown
                 isDropdownOpen={isDropdownOpen}
                 mainText={"My Account"}
@@ -163,7 +183,7 @@ const Sidebar = ({
                 linkStyles={commonDropdownStyles.link}
                 ddStyles={commonDropdownStyles.dropdown}
               />
-            </li>
+            </li> */}
             {isUserLoginIn && (
               <li>
                 <CustomDropdown
@@ -201,6 +221,14 @@ const Sidebar = ({
               <ArrowButton text={"GET START NOW"} link={"/contact"} />
             </li>
           </ul>
+          {isUserLoginIn && (
+            <button
+              onClick={handleLogout}
+              className="mt-auto w-100 bg-transparent border border-danger border-1 outline-0 p-2 rounded-5"
+            >
+              {isLoggingOut ? "Logging Out" : "Logout"} <BiPowerOff />
+            </button>
+          )}
         </div>
       </div>
     </>

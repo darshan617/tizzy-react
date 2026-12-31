@@ -142,7 +142,7 @@ const Navbar = () => {
       setUserData(null);
       setIsProfileDropdownOpen(false);
       setIsSidebarOpen(false);
-      router.replace("/auth/login");
+      router.push("/auth/login");
     }
   };
 

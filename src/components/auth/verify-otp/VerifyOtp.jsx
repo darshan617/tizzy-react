@@ -185,7 +185,8 @@ const VerifyOtp = () => {
                   data-aos-easing="linear"
                   data-aos-duration="900"
                 >
-                  Please enter the 6-digit OTP sent to your email address.
+                  Please enter the 6-digit OTP sent to your email address and
+                  mobile number.
                 </p>
 
                 <form
