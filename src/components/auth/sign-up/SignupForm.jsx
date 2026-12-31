@@ -120,7 +120,12 @@ const SignupForm = () => {
           res?.message || "Registered successfully. Please verify your OTP.",
           "success",
         );
-        router.push("/auth/otp-verfication");
+        // router.push("/auth/otp-verfication");
+        router.push(
+          router.query.returnTo === "cart"
+            ? "/auth/otp-verfication?returnTo=cart"
+            : "/auth/otp-verfication",
+        );
       } else {
         showToast(res?.message || "Registration failed.", "error");
       }
@@ -391,7 +396,10 @@ const SignupForm = () => {
                     <p className="text-muted m-0" style={{ fontSize: "1rem" }}>
                       Already have an account?{" "}
                       <Link
-                        href="/auth/login"
+                        href={{
+                          pathname: "/auth/login",
+                          query: { ...router.query },
+                        }}
                         className="text-decoration-none fw-semibold"
                         style={{ color: "#1665b6" }}
                       >

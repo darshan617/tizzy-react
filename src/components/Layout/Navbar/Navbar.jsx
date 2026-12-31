@@ -21,6 +21,7 @@ import { usePathname } from "next/navigation";
 import { useLogoutMutation } from "@/redux/apis/loginApi";
 import { useSelector } from "react-redux";
 import { selectUserData } from "@/redux/slices/userSlice";
+import { useGetCartQuery } from "@/redux/apis/cartUpdateApi";
 
 const MANAGED_SERVICE_OPTIONS = [
   { label: "Migration", link: "/migration" },
@@ -57,6 +58,12 @@ const Navbar = () => {
   const pathname = usePathname();
   const [logout, { isLoading: isLoggingOut }] = useLogoutMutation();
   const reduxUserData = useSelector(selectUserData);
+  const {
+    data: cartResponse,
+    isLoading,
+    isError,
+    error,
+  } = useGetCartQuery(undefined, { refetchOnMountOrArgChange: true });
 
   useEffect(() => {
     try {
@@ -142,7 +149,7 @@ const Navbar = () => {
       setUserData(null);
       setIsProfileDropdownOpen(false);
       setIsSidebarOpen(false);
-      router.replace("/auth/login");
+      router.push("/auth/login");
     }
   };
 
@@ -323,7 +330,9 @@ const Navbar = () => {
                   aria-label="My cart"
                 >
                   <BsCart size={22} color="#8a8a8a" />
-                  {/* <span className={styles.cartCount}>01</span> */}
+                  {cartResponse?.count > 0 && (
+                    <span className={styles.cartCount}></span>
+                  )}
                 </Link>
               </div>
               <div

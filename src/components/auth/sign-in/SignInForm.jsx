@@ -215,7 +215,10 @@ const SignInForm = () => {
                   >
                     Don&apos;t have an account?{" "}
                     <Link
-                      href="/auth/signup"
+                      href={{
+                        pathname: "/auth/signup",
+                        query: { ...router.query },
+                      }}
                       className="text-decoration-none fw-semibold"
                       style={{ color: "#1665b6" }}
                     >
@@ -237,9 +240,9 @@ const SignInForm = () => {
                   data-aos-easing="linear"
                   data-aos-duration="800"
                 >
-                  <h3>Access your account securely</h3>
+                  <h3 className="text-start">Access your account securely</h3>
 
-                  <ul>
+                  <ul className="w-100">
                     <li>
                       <BsCheckCircleFill
                         size={18}
