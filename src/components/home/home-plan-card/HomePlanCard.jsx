@@ -31,13 +31,15 @@ const HomePlanCard = () => {
           {/* Box 1 */}
           {CARD_DATA?.map((card, idx) => {
             return (
-              <div className="col-lg-4 col-md-4 col-xl-4 col-sm-4 col-12">
+              <div
+                key={card.title}
+                className="col-lg-4 col-md-4 col-xl-4 col-sm-4 col-12"
+              >
                 <div
                   className={`${styles.HomePlanBox}`}
                   data-aos="fade-up"
                   data-aos-easing="linear"
                   data-aos-duration="600"
-                  style={{ height: "-webkit-fill-available" }}
                 >
                   <div className="text-center">
                     <Image
