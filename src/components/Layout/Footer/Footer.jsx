@@ -67,6 +67,7 @@ const Footer = () => {
             <div>
               <h6>Support</h6>
               <Link href={"/migration"}>Migration</Link>
+              <Link href={"/terms-condition"}>Terms & Conditions</Link>
             </div>
           </div>
           <div className={styles.footerDescContainer}>

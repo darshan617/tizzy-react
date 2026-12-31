@@ -1,0 +1,147 @@
+.privacyPage {
+  background: #fff;
+  color: #1c1c1c;
+}
+
+.privacyHero {
+  background: #f2f8ff;
+}
+
+.privacyTag,
+.privacyTag a {
+  color: var(--color-000000);
+  display: inline-block;
+}
+
+.privacyTag {
+  font-size: var(--font-size-17);
+  font-weight: var(--font-weight-SemiBold);
+  letter-spacing: 2px;
+  margin-bottom: 12px;
+}
+
+.privacyLayout {
+  display: block;
+  margin: 0 auto;
+  width: calc(100% - 300px);
+}
+
+.privacyContent {
+  padding: 70px 0 80px;
+  width: 100%;
+  overflow-wrap: break-word;
+}
+
+.privacyUpdated {
+  background: #f7f8fe;
+  border-left: 3px solid #3748a2;
+  box-sizing: border-box;
+  color: #555;
+  display: block;
+  width: 100%;
+  font-size: var(--font-size-16);
+  font-weight: var(--font-weight-Regular);
+  line-height: var(--line-height-16);
+  margin-bottom: 30px;
+  padding: 30px;
+}
+
+.romanList {
+  color: #000;
+  list-style: none !important;
+  margin: 0;
+  padding-left: 48px !important;
+  counter-reset: roman;
+}
+
+.romanList li {
+  counter-increment: roman;
+  position: relative;
+  margin-bottom: 16px;
+  white-space: pre-line;
+}
+
+.romanList li::before {
+  content: "(" counter(roman, lower-roman) ")";
+  position: absolute;
+  right: 100%;
+  margin-right: 8px;
+  white-space: nowrap;
+}
+
+.privacySection {
+  border-bottom: 1px solid #eee;
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+}
+
+.privacySection h2 {
+  color: #000;
+  font-size: var(--font-size-22);
+  font-weight: var(--font-weight-SemiBold);
+  line-height: var(--line-height-22);
+  margin: 0 0 10px;
+}
+
+/* Laptop */
+@media (max-width: 1399px) {
+  .privacyLayout {
+    width: calc(100% - 160px);
+  }
+}
+
+/* Tablet */
+@media (max-width: 991px) {
+  .privacyLayout {
+    width: 100%;
+  }
+
+  .privacyContent {
+    padding: 50px 0 60px;
+  }
+
+  .privacyUpdated {
+    padding: 24px;
+  }
+}
+
+/* Mobile */
+@media (max-width: 767px) {
+  .privacyContent {
+    padding: 30px 0 40px;
+  }
+
+  .privacyUpdated {
+    padding: 18px 14px;
+  }
+
+  .privacyTag {
+    font-size: 14px;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+  }
+
+  .privacyHero h1 {
+    font-size: 28px;
+    line-height: 36px;
+  }
+
+  .privacySection h2 {
+    font-size: 18px;
+    line-height: 26px;
+  }
+
+  .romanList {
+    padding-left: 40px !important;
+  }
+
+  .romanList li {
+    font-size: 14px;
+    line-height: 22px;
+    margin-bottom: 12px;
+  }
+
+  .romanList li::before {
+    margin-right: 6px;
+  }
+}
