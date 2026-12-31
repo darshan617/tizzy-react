@@ -215,7 +215,10 @@ const SignInForm = () => {
                   >
                     Don&apos;t have an account?{" "}
                     <Link
-                      href="/auth/signup"
+                      href={{
+                        pathname: "/auth/signup",
+                        query: { ...router.query },
+                      }}
                       className="text-decoration-none fw-semibold"
                       style={{ color: "#1665b6" }}
                     >
